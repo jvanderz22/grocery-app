@@ -1,7 +1,8 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { normalize, orderedCategories } from '../model'
 import { addNamed, remove, reorderCategories, save, setQuickAdd, useData, type Snapshot } from '../store'
-import { ChevronIcon, Chip, StarIcon, TopBar, XIcon, inputClass, primaryButton } from './ui'
+import { STORE_COLORS, type StoreColor } from '../colors'
+import { CheckIcon, ChevronIcon, Chip, StarIcon, StoreDot, TopBar, XIcon, inputClass, primaryButton } from './ui'
 
 export function SettingsView() {
   const s = useData()
@@ -98,26 +99,83 @@ const rowClass = 'flex items-center gap-1 border-b border-line last:border-0'
 const listClass = 'rounded-xl border border-line px-1'
 
 function Stores({ s }: { s: Snapshot }) {
+  const [picking, setPicking] = useState<string | null>(null) // store whose color row is open
   return (
     <Panel
       title="Stores"
-      hint="Each store has its own list. Switch between them with the tabs at the top of the list. Tap a name to rename it."
+      hint="Each store has its own list and its own color. Switch between them with the tabs at the top of the list. Tap a name to rename it, or its dot to change its color."
     >
       {s.stores.length > 0 && (
         <ul className={listClass}>
-          {s.stores.map((st) => (
-            <li key={st.id} className={rowClass}>
-              <NameInput label="Store name" value={st.name} onSave={(name) => save('store', st.id, { name })} />
-              <DeleteButton
-                label={`Delete ${st.name}`}
-                onClick={() => window.confirm(`Delete ${st.name}?`) && remove('store', st.id)}
-              />
-            </li>
-          ))}
+          {s.stores.map((st) => {
+            const color = s.storeColor.get(st.id)!
+            const open = picking === st.id
+            return (
+              <li key={st.id} className="border-b border-line last:border-0">
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    data-store-color={color}
+                    aria-label={`Color for ${st.name}: ${colorLabel(color)}`}
+                    aria-expanded={open}
+                    onClick={() => setPicking(open ? null : st.id)}
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-lg hover:bg-hover"
+                  >
+                    <StoreDot className="h-5 w-5" />
+                  </button>
+                  <NameInput label="Store name" value={st.name} onSave={(name) => save('store', st.id, { name })} />
+                  <DeleteButton
+                    label={`Delete ${st.name}`}
+                    onClick={() => window.confirm(`Delete ${st.name}?`) && remove('store', st.id)}
+                  />
+                </div>
+                {open && (
+                  <ColorPicker
+                    label={`Color for ${st.name}`}
+                    value={color}
+                    onChange={(c) => {
+                      save('store', st.id, { color: c })
+                      setPicking(null)
+                    }}
+                  />
+                )}
+              </li>
+            )
+          })}
         </ul>
       )}
       <AddForm placeholder="Add a store" onAdd={(n) => addNamed('store', n)} />
     </Panel>
+  )
+}
+
+const colorLabel = (id: string) => STORE_COLORS.find((c) => c.id === id)?.label ?? id
+
+/** The store palette as a row of swatches; the current one is ringed and checked. */
+function ColorPicker({ label, value, onChange }: { label: string; value: string; onChange: (c: StoreColor) => void }) {
+  return (
+    <div role="radiogroup" aria-label={label} className="grid grid-cols-8 gap-1.5 px-2 pt-1 pb-3">
+      {STORE_COLORS.map((c) => {
+        const on = c.id === value
+        return (
+          <button
+            key={c.id}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            aria-label={c.label}
+            title={c.label}
+            data-store-color={c.id}
+            onClick={() => onChange(c.id)}
+            className={`grid aspect-square w-full max-w-10 place-items-center justify-self-center rounded-full bg-store text-on-store ${
+              on ? 'ring-2 ring-store ring-offset-2 ring-offset-paper' : ''
+            }`}
+          >
+            {on && <CheckIcon />}
+          </button>
+        )
+      })}
+    </div>
   )
 }
 

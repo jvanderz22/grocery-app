@@ -80,6 +80,9 @@ class StoreFields(_Fields):
     name: Name | None = None
     sort_order: float | None = None
     category_order: Annotated[list[Id], Field(max_length=500)] | None = None
+    # A palette key the client defines (e.g. "tomato"); "" means not chosen yet.
+    # Kept as a name rather than a hex value so each theme can render it its own way.
+    color: Annotated[str, Field(pattern=r"^[a-z]{0,20}$")] | None = None
 
 
 class Ingredient(_Fields):
@@ -207,6 +210,7 @@ class Store(_Row):
     name: str
     sort_order: float
     category_order: list[str]
+    color: str
 
 
 class Recipe(_Row):

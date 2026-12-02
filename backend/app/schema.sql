@@ -44,6 +44,7 @@ CREATE TABLE IF NOT EXISTS stores (
     name            TEXT    NOT NULL,
     sort_order      REAL    NOT NULL DEFAULT 0,
     category_order  TEXT    NOT NULL DEFAULT '[]',  -- JSON: category ids in aisle order
+    -- Later column (color) is added in db.connect().
     deleted         INTEGER NOT NULL DEFAULT 0,
     version         INTEGER NOT NULL,
     created_at      TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),

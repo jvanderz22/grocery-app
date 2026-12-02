@@ -204,7 +204,7 @@ export function AddBar({ s, store }: { s: Snapshot; store: Store | null }) {
               <RadioChips
                 small
                 label="Add to which store's list"
-                options={s.stores.map((st) => ({ id: st.id, label: st.name }))}
+                options={s.stores.map((st) => ({ id: st.id, label: st.name, color: s.storeColor.get(st.id) }))}
                 value={addStore}
                 onChange={(id) => {
                   setPref('addStoreId', id)

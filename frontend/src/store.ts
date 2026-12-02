@@ -21,6 +21,7 @@
 import { useSyncExternalStore } from 'react'
 import { api, ApiError, OfflineError } from './api'
 import { auth } from './auth'
+import { nextStoreColor, storeColors, type StoreColor } from './colors'
 import { guessCategory } from './guess'
 import { byOrder, normalize } from './model'
 import type {
@@ -70,6 +71,7 @@ export interface Snapshot {
   products: Product[]
   category: Map<string, Category>
   store: Map<string, Store>
+  storeColor: Map<string, StoreColor> // every store's color, including ones not chosen yet
   product: Map<string, Product>
   pending: number // queued ops not yet on the server
   connection: Connection
@@ -139,7 +141,7 @@ window.addEventListener('storage', (ev) => {
 const DEFAULTS: { [E in Entity]: Omit<Rows[E], 'id' | 'name' | 'added_by'> | null } = {
   item: { checked: false, sort_order: 0, category_id: null, store_ids: [], needs_check: false, note: '' },
   category: { sort_order: 0 },
-  store: { sort_order: 0, category_order: [] },
+  store: { sort_order: 0, category_order: [], color: '' },
   recipe: { ingredients: [], notes: '' },
   product: { category_id: null, pinned: false, use_count: 0, last_used_at: '' },
 }
@@ -180,6 +182,7 @@ function build(): Snapshot {
     products,
     category: new Map(categories.map((c) => [c.id, c])),
     store: new Map(stores.map((s) => [s.id, s])),
+    storeColor: storeColors(stores),
     product: new Map(products.map((p) => [p.id, p])),
     pending: data.outbox.length,
     connection,
@@ -386,7 +389,8 @@ export function addNamed(entity: 'category' | 'store', rawName: string): string 
   const rows: { sort_order: number }[] = entity === 'category' ? snapshot.categories : snapshot.stores
   const last = rows.reduce((m, r) => Math.max(m, r.sort_order), 0)
   const id = newId()
-  save(entity, id, { name, sort_order: last + 1 })
+  if (entity === 'store') save('store', id, { name, sort_order: last + 1, color: nextStoreColor(snapshot.stores) })
+  else save(entity, id, { name, sort_order: last + 1 })
   return id
 }
 

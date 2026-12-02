@@ -23,6 +23,7 @@ export interface Store {
   name: string
   sort_order: number
   category_order: string[] // category ids in aisle order; empty: the default order
+  color: string // palette key (see colors.ts); '' until chosen
 }
 
 export interface Ingredient {

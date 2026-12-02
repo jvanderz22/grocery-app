@@ -48,7 +48,11 @@ export function ListView() {
   const editingItem = editing ? s.items.find((i) => i.id === editing) : undefined
 
   return (
-    <>
+    // One store's view takes on that store's color (buttons, checks, focus rings).
+    <div
+      data-store-color={store ? s.storeColor.get(store.id) : undefined}
+      className={store ? 'store-accent contents' : 'contents'}
+    >
       <TopBar
         title="Groceries"
         s={s}
@@ -57,7 +61,10 @@ export function ListView() {
           <div className="mt-2">
             <Segmented
               label="Show the list for"
-              options={[{ id: '', label: 'All stores' }, ...s.stores.map((st) => ({ id: st.id, label: st.name }))]}
+              options={[
+                { id: '', label: 'All stores' },
+                ...s.stores.map((st) => ({ id: st.id, label: st.name, color: s.storeColor.get(st.id) })),
+              ]}
               value={storeId ?? ''}
               onChange={(id) => setPref('storeId', id || null)}
             />
@@ -85,10 +92,19 @@ export function ListView() {
             )}
 
             {lists.map((list) => (
-              <div key={list.key}>
+              <div
+                key={list.key}
+                data-store-color={list.store ? s.storeColor.get(list.store.id) : undefined}
+                // Viewing all stores: each store's list is marked by its color down the left edge.
+                className={
+                  list.title
+                    ? `mt-4 rounded-r-xl border-l-[3px] pb-1 ${list.store ? 'border-store bg-store/6' : 'border-line'}`
+                    : ''
+                }
+              >
                 {list.title && (
-                  <div className="flex items-center gap-2 px-2 pt-6">
-                    <h2 className="flex min-w-0 flex-1 items-baseline gap-2 text-base font-semibold">
+                  <div className="flex items-center gap-2 px-2 pt-2">
+                    <h2 className="flex min-w-0 flex-1 items-baseline gap-2 font-condensed text-xl font-semibold text-store">
                       {list.store ? (
                         <button
                           type="button"
@@ -100,7 +116,7 @@ export function ListView() {
                       ) : (
                         list.title
                       )}
-                      <span className="text-sm font-normal text-muted">{list.count}</span>
+                      <span className="font-sans text-sm font-normal text-muted">{list.count}</span>
                     </h2>
                     <button
                       type="button"
@@ -179,7 +195,7 @@ export function ListView() {
       </div>
 
       {editingItem && <ItemSheet item={editingItem} s={s} onClose={() => setEditing(null)} />}
-    </>
+    </div>
   )
 }
 
@@ -348,7 +364,7 @@ function ItemSheet({ item, s, onClose }: { item: Item; s: Snapshot; onClose: () 
             <Label>Store</Label>
             <RadioChips
               label="Store"
-              options={s.stores.map((st) => ({ id: st.id, label: st.name }))}
+              options={s.stores.map((st) => ({ id: st.id, label: st.name, color: s.storeColor.get(st.id) }))}
               value={storeIds[0] ?? null}
               onChange={(id) => setStoreIds([id])}
             />

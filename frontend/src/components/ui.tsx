@@ -84,31 +84,52 @@ export function RadioChips({
   small,
 }: {
   label: string
-  options: { id: string; label: string }[]
+  options: ChoiceOption[]
   value: string | null
   onChange: (id: string) => void
   small?: boolean
 }) {
   return (
     <div role="radiogroup" aria-label={label} className="flex items-center gap-1.5 overflow-x-auto">
-      {options.map((o) => (
-        <button
-          key={o.id}
-          type="button"
-          role="radio"
-          aria-checked={o.id === value}
-          onClick={() => onChange(o.id)}
-          className={`shrink-0 rounded-full border whitespace-nowrap ${small ? 'px-2.5 py-0.5 text-xs' : 'px-3 py-1 text-sm'} ${
-            o.id === value
-              ? 'border-accent bg-accent text-on-accent'
-              : 'border-line-strong hover:bg-hover'
-          }`}
-        >
-          {o.label}
-        </button>
-      ))}
+      {options.map((o) => {
+        const on = o.id === value
+        return (
+          <button
+            key={o.id}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            onClick={() => onChange(o.id)}
+            data-store-color={o.color}
+            className={`flex shrink-0 items-center gap-1.5 rounded-full border whitespace-nowrap ${
+              small ? 'min-h-8 px-2.5 text-xs' : 'min-h-9 px-3 text-sm'
+            } ${
+              on
+                ? o.color
+                  ? 'border-store bg-store text-on-store'
+                  : 'border-accent bg-accent text-on-accent'
+                : 'border-line-strong hover:bg-hover'
+            }`}
+          >
+            {o.color && !on && <StoreDot />}
+            {o.label}
+          </button>
+        )
+      })}
     </div>
   )
+}
+
+/** An option for RadioChips / Segmented. `color` (a store palette key) marks it with that store's color. */
+export interface ChoiceOption {
+  id: string
+  label: string
+  color?: string
+}
+
+/** A small dot in the nearest store's color (set data-store-color on it or an ancestor). */
+export function StoreDot({ className = 'h-2 w-2' }: { className?: string }) {
+  return <span aria-hidden="true" className={`shrink-0 rounded-full bg-store ${className}`} />
 }
 
 /** Segmented control: switches what the page shows (vs. RadioChips, which pick a value). */
@@ -119,32 +140,36 @@ export function Segmented({
   onChange,
 }: {
   label: string
-  options: { id: string; label: string }[]
+  options: ChoiceOption[]
   value: string
   onChange: (id: string) => void
 }) {
   return (
-    <div
-      role="tablist"
-      aria-label={label}
-      className="flex gap-1 overflow-x-auto rounded-xl bg-hover p-1"
-    >
-      {options.map((o) => (
-        <button
-          key={o.id}
-          type="button"
-          role="tab"
-          aria-selected={o.id === value}
-          onClick={() => onChange(o.id)}
-          className={`min-w-0 flex-1 shrink-0 truncate rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap ${
-            o.id === value
-              ? 'bg-surface text-ink shadow-sm'
-              : 'text-muted'
-          }`}
-        >
-          {o.label}
-        </button>
-      ))}
+    <div role="tablist" aria-label={label} className="flex gap-1 overflow-x-auto rounded-xl bg-hover p-1">
+      {options.map((o) => {
+        const on = o.id === value
+        return (
+          <button
+            key={o.id}
+            type="button"
+            role="tab"
+            aria-selected={on}
+            onClick={() => onChange(o.id)}
+            data-store-color={o.color}
+            className={`relative flex min-w-0 flex-1 shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap ${
+              on ? 'bg-surface text-ink shadow-sm' : 'text-muted'
+            } ${
+              // The selected store is underlined in its color.
+              on && o.color
+                ? 'after:absolute after:inset-x-3 after:bottom-0.5 after:h-0.5 after:rounded-full after:bg-store'
+                : ''
+            }`}
+          >
+            {o.color && <StoreDot />}
+            <span className="truncate">{o.label}</span>
+          </button>
+        )
+      })}
     </div>
   )
 }

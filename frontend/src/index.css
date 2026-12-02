@@ -11,7 +11,15 @@
 @theme {
   --font-sans: 'Barlow', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-condensed: 'Barlow Condensed', 'Barlow', ui-sans-serif, system-ui, sans-serif;
+}
 
+/*
+ * `inline`: utilities use var(--paper), var(--store)… directly, so they pick up
+ * the value on the element itself. A plain @theme would resolve these once on
+ * :root, and a store's data-store-color (or .store-accent) further down would
+ * never reach them.
+ */
+@theme inline {
   --color-paper: var(--paper); /* page background */
   --color-surface: var(--surface); /* sheets, menus, inputs */
   --color-hover: var(--hover); /* hover and pressed fills, segmented track */
@@ -29,6 +37,42 @@
   --color-tag-ink: var(--tag-ink); /* text on tag-soft */
   --color-tag-strong: var(--tag-strong); /* borders and icons on paper */
   --color-danger: var(--danger);
+  /* The nearest store's color (see the palette below), and text that sits on it. */
+  --color-store: var(--store);
+  --color-on-store: var(--on-store);
+}
+
+/*
+ * Store palette. Stores save a key (Store.color); anything inside an element
+ * with data-store-color="<key>" gets that store's color as --store. Light values
+ * keep ≥ 4.5:1 as text on paper (and on a faint tint of themselves) and under
+ * white text; dark values do the same against the dark paper. No yellow: that
+ * belongs to "check at home". Keys must match STORE_COLORS in src/colors.ts.
+ */
+[data-store-color='tomato'] { --store: #b83c29; }
+[data-store-color='carrot'] { --store: #a1520a; }
+[data-store-color='basil'] { --store: #286e45; }
+[data-store-color='teal'] { --store: #17737a; }
+[data-store-color='blueberry'] { --store: #3557a6; }
+[data-store-color='plum'] { --store: #7e3a8c; }
+[data-store-color='beet'] { --store: #9e2453; }
+[data-store-color='slate'] { --store: #56636f; }
+
+@media (prefers-color-scheme: dark) {
+  [data-store-color='tomato'] { --store: #f07a66; }
+  [data-store-color='carrot'] { --store: #f2a05a; }
+  [data-store-color='basil'] { --store: #6fcf97; }
+  [data-store-color='teal'] { --store: #5cc8cf; }
+  [data-store-color='blueberry'] { --store: #8aa6f0; }
+  [data-store-color='plum'] { --store: #c98ad6; }
+  [data-store-color='beet'] { --store: #e57ba3; }
+  [data-store-color='slate'] { --store: #a3b0bc; }
+}
+
+/* Inside one store's view, the store's color becomes the accent (buttons, checks, focus). */
+.store-accent {
+  --accent: var(--store);
+  --on-accent: var(--on-store);
 }
 
 :root {
@@ -44,6 +88,8 @@
   --line-strong: #c3cbc4;
   --accent: var(--ink);
   --on-accent: var(--paper);
+  --store: var(--ink); /* outside any store */
+  --on-store: #ffffff;
   --tag-soft: #fcf3d2;
   --tag-ink: #5c4500;
   --tag-strong: #a87d00;
@@ -67,6 +113,7 @@
     --tag-ink: #f5d774;
     --tag-strong: #e8b923;
     --danger: #f07a66;
+    --on-store: var(--paper); /* dark-theme store colors are light */
   }
 }
 

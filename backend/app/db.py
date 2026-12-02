@@ -46,6 +46,7 @@ async def connect() -> aiosqlite.Connection:
     await _add_column(db, "items", "needs_check", "INTEGER NOT NULL DEFAULT 0")
     await _add_column(db, "items", "note", "TEXT NOT NULL DEFAULT ''")
     await _add_column(db, "products", "pinned", "INTEGER NOT NULL DEFAULT 0")
+    await _add_column(db, "stores", "color", "TEXT NOT NULL DEFAULT ''")
     await db.commit()
     from .sync import seed  # sync imports this module
 

@@ -91,6 +91,16 @@ def test_store_category_order_roundtrip(client):
     assert a.rows["store"][store]["category_order"] == list(reversed(cats))
 
 
+def test_store_color(client):
+    a, b = Device(client), Device(client)
+    store = uid()
+    a.sync(upsert("store", store, name="Aldi"))
+    assert a.rows["store"][store]["color"] == ""  # not chosen yet
+    a.sync(upsert("store", store, color="tomato"))
+    b.sync()
+    assert b.rows["store"][store]["color"] == "tomato"
+
+
 def test_recipes(client):
     a, b = Device(client), Device(client)
     r = uid()
@@ -198,6 +208,7 @@ def test_fields_are_checked_per_entity(client):
     a = Device(client)
     ops = [
         upsert("store", uid(), name="X", checked=True),  # not a store field
+        upsert("store", uid(), name="X", color="#ff0000"),  # a palette key, not a hex value
         upsert("product", "x", use_count=5),  # server-maintained
         upsert("recipe", uid(), name="X", ingredients=[{"name": ""}]),
         upsert("item", uid(), name="   "),
