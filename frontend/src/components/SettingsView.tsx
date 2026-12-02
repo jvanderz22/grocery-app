@@ -21,7 +21,7 @@ function Panel({ title, hint, children }: { title: string; hint?: string; childr
   return (
     <section>
       <h2 className="font-semibold">{title}</h2>
-      {hint && <p className="mt-0.5 text-sm text-neutral-500">{hint}</p>}
+      {hint && <p className="mt-0.5 text-sm text-muted">{hint}</p>}
       <div className="mt-3">{children}</div>
     </section>
   )
@@ -76,7 +76,7 @@ function NameInput({ value, onSave, label }: { value: string; onSave: (v: string
           e.currentTarget.blur()
         }
       }}
-      className="min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-2 py-2 text-base underline decoration-neutral-300 decoration-dotted underline-offset-4 focus:border-green-600 focus:no-underline focus:outline-none dark:decoration-neutral-600"
+      className="min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-2 py-2 text-base underline decoration-line-strong decoration-dotted underline-offset-4 focus:border-accent focus:no-underline focus:outline-none"
     />
   )
 }
@@ -87,15 +87,15 @@ function DeleteButton({ label, onClick }: { label: string; onClick: () => void }
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="grid h-9 w-9 shrink-0 place-items-center text-neutral-400 hover:text-red-600"
+      className="grid h-9 w-9 shrink-0 place-items-center text-faint hover:text-danger"
     >
       <XIcon />
     </button>
   )
 }
 
-const rowClass = 'flex items-center gap-1 border-b border-neutral-200 last:border-0 dark:border-neutral-800'
-const listClass = 'rounded-xl border border-neutral-200 px-1 dark:border-neutral-800'
+const rowClass = 'flex items-center gap-1 border-b border-line last:border-0'
+const listClass = 'rounded-xl border border-line px-1'
 
 function Stores({ s }: { s: Snapshot }) {
   return (
@@ -141,7 +141,7 @@ function Categories({ s }: { s: Snapshot }) {
     >
       {s.stores.length > 0 && (
         <div className="mb-2 flex items-center gap-2 text-sm">
-          <span className="shrink-0 text-neutral-500">Order for</span>
+          <span className="shrink-0 text-muted">Order for</span>
           <select value={storeId} onChange={(e) => setStoreId(e.target.value)} className={`${inputClass} min-w-0 flex-1 py-1.5`}>
             <option value="">Default (all stores)</option>
             {s.stores.map((st) => (
@@ -154,7 +154,7 @@ function Categories({ s }: { s: Snapshot }) {
             <button
               type="button"
               onClick={() => save('store', store.id, { category_order: [] })}
-              className="text-xs text-neutral-500 underline"
+              className="text-xs text-muted underline"
             >
               Reset to default
             </button>
@@ -170,7 +170,7 @@ function Categories({ s }: { s: Snapshot }) {
               aria-label={`Move ${c.name} up`}
               disabled={i === 0}
               onClick={() => move(i, -1)}
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-neutral-500 hover:bg-neutral-100 disabled:opacity-20 dark:hover:bg-neutral-800"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-muted hover:bg-hover disabled:opacity-20"
             >
               <ChevronIcon dir="up" className="h-5 w-5" />
             </button>
@@ -179,7 +179,7 @@ function Categories({ s }: { s: Snapshot }) {
               aria-label={`Move ${c.name} down`}
               disabled={i === ordered.length - 1}
               onClick={() => move(i, 1)}
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-neutral-500 hover:bg-neutral-100 disabled:opacity-20 dark:hover:bg-neutral-800"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-muted hover:bg-hover disabled:opacity-20"
             >
               <ChevronIcon dir="down" className="h-5 w-5" />
             </button>
@@ -245,7 +245,7 @@ function Items({ s }: { s: Snapshot }) {
         </Chip>
       </div>
       {products.length === 0 ? (
-        <p className="py-2 text-sm text-neutral-500">
+        <p className="py-2 text-sm text-muted">
           {q
             ? `No match. Press Add to put “${query.trim()}” in quick add.`
             : onlyQuick
@@ -262,14 +262,14 @@ function Items({ s }: { s: Snapshot }) {
                 aria-label={p.pinned ? `Remove ${p.name} from quick add` : `Add ${p.name} to quick add`}
                 onClick={() => save('product', p.id, { pinned: !p.pinned })}
                 className={`grid h-9 w-9 shrink-0 place-items-center ${
-                  p.pinned ? 'text-amber-500' : 'text-neutral-300 hover:text-amber-500 dark:text-neutral-600'
+                  p.pinned ? 'text-tag-strong' : 'text-line-strong hover:text-tag-strong'
                 }`}
               >
                 <StarIcon filled={p.pinned} />
               </button>
               <div className="min-w-0 flex-1">
                 <div className="truncate">{p.name}</div>
-                <div className="text-xs text-neutral-500">
+                <div className="text-xs text-muted">
                   {p.use_count ? `Added ${p.use_count} ${p.use_count === 1 ? 'time' : 'times'}` : 'Not bought yet'}
                 </div>
               </div>
@@ -277,7 +277,7 @@ function Items({ s }: { s: Snapshot }) {
                 aria-label={`Category for ${p.name}`}
                 value={p.category_id && s.category.has(p.category_id) ? p.category_id : ''}
                 onChange={(e) => save('product', p.id, { category_id: e.target.value || null })}
-                className="max-w-[8.5rem] rounded-md border border-neutral-300 bg-transparent px-1.5 py-1.5 text-base dark:border-neutral-700"
+                className="max-w-[8.5rem] rounded-md border border-line-strong bg-transparent px-1.5 py-1.5 text-base"
               >
                 <option value="">No category</option>
                 {s.categories.map((c) => (

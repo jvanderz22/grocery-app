@@ -49,7 +49,7 @@ export function AcceptInvite({ token, onDone }: { token: string; onDone: () => v
         <button type="button" onClick={onDone} className={primaryButton}>
           Go to the list
         </button>
-        <p className="text-center text-xs text-neutral-500">
+        <p className="text-center text-xs text-muted">
           To accept this invite as someone else, sign out first, then open the link again.
         </p>
       </AuthCard>

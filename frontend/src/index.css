@@ -1,27 +1,84 @@
 @import 'tailwindcss';
 
+/*
+ * Design tokens. Components use these names (bg-paper, text-muted, border-line…)
+ * rather than Tailwind's palette, and the dark theme swaps the values below, so
+ * no component needs dark: variants for color.
+ *
+ * The app's own chrome is neutral on purpose: color belongs to stores. `accent`
+ * is ink by default; a store's view will set --accent to that store's color.
+ */
+@theme {
+  --font-sans: 'Barlow', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-condensed: 'Barlow Condensed', 'Barlow', ui-sans-serif, system-ui, sans-serif;
+
+  --color-paper: var(--paper); /* page background */
+  --color-surface: var(--surface); /* sheets, menus, inputs */
+  --color-hover: var(--hover); /* hover and pressed fills, segmented track */
+  --color-ink: var(--ink); /* primary text */
+  --color-muted: var(--muted); /* secondary text (≥ 4.5:1 on paper) */
+  --color-faint: var(--faint); /* icons, crossed-out text (≥ 3:1 on paper) */
+  --color-line: var(--line); /* dividers */
+  --color-line-strong: var(--line-strong); /* control borders */
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  /* "Check at home first": a yellow shelf tag. Nothing else is yellow. */
+  --color-tag: #f2c230;
+  --color-on-tag: #2a2100; /* text on solid tag yellow, both themes */
+  --color-tag-soft: var(--tag-soft);
+  --color-tag-ink: var(--tag-ink); /* text on tag-soft */
+  --color-tag-strong: var(--tag-strong); /* borders and icons on paper */
+  --color-danger: var(--danger);
+}
+
 :root {
   color-scheme: light dark;
+
+  --paper: #f5f7f4;
+  --surface: #ffffff;
+  --hover: #e9ede8;
+  --ink: #1b2420;
+  --muted: #5c6862;
+  --faint: #7d8882;
+  --line: #dce2dc;
+  --line-strong: #c3cbc4;
+  --accent: var(--ink);
+  --on-accent: var(--paper);
+  --tag-soft: #fcf3d2;
+  --tag-ink: #5c4500;
+  --tag-strong: #a87d00;
+  --danger: #b83a2e;
+
+  /* Tab bar height plus the home indicator; the page leaves this much room at the bottom. */
+  --tabbar: calc(3.5rem + env(safe-area-inset-bottom));
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #121a16;
+    --surface: #1a241f;
+    --hover: #223029;
+    --ink: #e6ece8;
+    --muted: #9aa69f;
+    --faint: #6c7871;
+    --line: #26332c;
+    --line-strong: #3a4a41;
+    --tag-soft: #332b10;
+    --tag-ink: #f5d774;
+    --tag-strong: #e8b923;
+    --danger: #f07a66;
+  }
 }
 
 body {
   margin: 0;
-  background: #fafafa;
-  color: #171717;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
   /* Sides only: the sticky header and fixed tab bar pad themselves for the
      status bar and home indicator, so they stay clear of both while scrolling. */
   padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
   overscroll-behavior-y: none;
   -webkit-tap-highlight-color: transparent;
-}
-@media (prefers-color-scheme: dark) {
-  body {
-    background: #0a0a0a;
-    color: #fafafa;
-  }
-}
-
-/* Tab bar height plus the home indicator; the page leaves this much room at the bottom. */
-:root {
-  --tabbar: calc(3.5rem + env(safe-area-inset-bottom));
 }

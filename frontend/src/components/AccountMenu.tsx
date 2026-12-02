@@ -27,7 +27,7 @@ export function AccountMenu({ user }: { user: User }) {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Account"
-        className="grid h-8 w-8 place-items-center rounded-full bg-green-600 text-sm font-semibold text-white uppercase"
+        className="grid h-8 w-8 place-items-center rounded-full bg-ink text-sm font-semibold text-paper uppercase"
       >
         {user.username[0]}
       </button>
@@ -35,7 +35,7 @@ export function AccountMenu({ user }: { user: User }) {
         ref={dialog}
         onClose={close}
         onClick={(e) => e.target === dialog.current && close()} // tap backdrop to close
-        className="m-auto w-[min(22rem,calc(100vw-2rem))] rounded-2xl bg-white p-0 text-neutral-900 shadow-xl backdrop:bg-black/40 dark:bg-neutral-900 dark:text-neutral-100"
+        className="m-auto w-[min(22rem,calc(100vw-2rem))] rounded-2xl bg-surface p-0 text-ink shadow-xl backdrop:bg-black/40"
       >
         <div className="flex flex-col gap-4 p-5">
           {view === 'menu' && <Menu user={user} go={setView} close={close} />}
@@ -55,11 +55,11 @@ function Menu({ user, go, close }: { user: User; go: (v: View) => void; close: (
     close()
     auth.logout()
   }
-  const row = 'w-full rounded-lg px-3 py-2.5 text-left hover:bg-neutral-100 dark:hover:bg-neutral-800'
+  const row = 'w-full rounded-lg px-3 py-2.5 text-left hover:bg-hover'
   return (
     <>
-      <p className="text-sm text-neutral-500">
-        Signed in as <span className="font-medium text-neutral-900 dark:text-neutral-100">{user.username}</span>
+      <p className="text-sm text-muted">
+        Signed in as <span className="font-medium text-ink">{user.username}</span>
       </p>
       <div className="-mx-2 flex flex-col">
         <button type="button" className={row} onClick={() => go('invite')}>
@@ -68,7 +68,7 @@ function Menu({ user, go, close }: { user: User; go: (v: View) => void; close: (
         <button type="button" className={row} onClick={() => go('password')}>
           Change password
         </button>
-        <button type="button" className={`${row} text-red-600 dark:text-red-400`} onClick={signOut}>
+        <button type="button" className={`${row} text-danger`} onClick={signOut}>
           Sign out
         </button>
       </div>
@@ -111,7 +111,7 @@ function Invite({ back }: { back: () => void }) {
   return (
     <>
       <h2 className="text-lg font-semibold">Invite someone</h2>
-      <p className="text-sm text-neutral-500">
+      <p className="text-sm text-muted">
         They'll pick their own username and password. The link works once and expires in 7 days.
       </p>
       {link ? (

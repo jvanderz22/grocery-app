@@ -1,58 +1,88 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { syncNow, type Snapshot } from '../store'
 
-/** Syncs and pending edits shorter than this keep the quiet dot, so the header doesn't flicker. */
-const SHOW_BUSY_AFTER_MS = 2000
+/** A problem has to last this long before it shows, so blips (a slow cold start, one dropped request) never do. */
+const SHOW_AFTER_MS = 5000
+/** Once shown, stay at least this long, so it doesn't blink off the moment things recover. */
+const MIN_VISIBLE_MS = 2000
 
-/** Small status pill: offline / pending count / syncing / synced. Tap to sync now. */
+interface Status {
+  label: string
+  dot: string
+  hint: string // spoken and tooltip text
+}
+
+/**
+ * Sync status, shown only when something needs attention: offline, a failing
+ * sync, or edits that haven't reached the server for a while. When all is well
+ * (including the background sync every few seconds) it renders nothing.
+ * Tap to retry.
+ */
 export function SyncBadge({ s }: { s: Snapshot }) {
-  // Background polls and the sync after each edit usually finish in well under
-  // a second. Only say "Syncing…" / "N pending" when one is taking a while.
-  const busy = s.syncing || s.pending > 0
-  const slow = useStillTrueAfter(busy, SHOW_BUSY_AFTER_MS)
-
-  let dot = 'bg-green-500'
-  let label: string | null = null // null: all good, just the dot
-  if (s.connection === 'offline') {
-    dot = 'bg-neutral-400'
-    label = s.pending ? `Offline · ${s.pending} pending` : 'Offline'
-  } else if (s.error) {
-    dot = 'bg-red-500'
-    label = 'Sync error'
-  } else if (busy && slow) {
-    dot = s.syncing ? 'bg-amber-400 animate-pulse' : 'bg-amber-400'
-    label = s.pending ? `${s.pending} pending` : 'Syncing…'
-  } else if (!s.lastSyncedAt) {
-    dot = 'bg-neutral-400' // not confirmed yet; a slow first sync shows "Syncing…" above
-  }
-
-  // All good: just a dot, to leave the header room. Anything else spells it out.
-  const quiet = label === null
-  const status = label ?? (s.lastSyncedAt ? 'Synced' : 'Connecting…')
+  const shown = useSettled(statusOf(s))
+  if (!shown) return null
   return (
     <button
       type="button"
       onClick={() => void syncNow()}
-      aria-label={`${status}. Sync now`}
-      title={s.error ?? (s.lastSyncedAt ? `Last synced ${new Date(s.lastSyncedAt).toLocaleTimeString()}` : '')}
-      className={`flex h-8 items-center gap-1.5 rounded-full text-xs text-neutral-600 dark:text-neutral-400 ${
-        quiet ? 'w-8 justify-center' : 'border border-neutral-200 px-2.5 dark:border-neutral-800'
-      }`}
+      aria-label={`${shown.hint}. Sync now`}
+      title={s.error ?? shown.hint}
+      className="flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-line px-2.5 text-xs text-muted hover:bg-hover"
     >
-      <span className={`h-2 w-2 rounded-full ${dot}`} />
-      {label}
+      <span className={`h-2 w-2 rounded-full ${shown.dot}`} />
+      {shown.label}
     </button>
   )
 }
 
-/** True once `on` has stayed true for `ms`; false again as soon as it turns false. */
-function useStillTrueAfter(on: boolean, ms: number): boolean {
-  const [late, setLate] = useState(false)
+function statusOf(s: Snapshot): Status | null {
+  const waiting = s.pending ? `${s.pending} ${s.pending === 1 ? 'change' : 'changes'} waiting to sync` : ''
+  if (s.connection === 'offline')
+    return {
+      label: s.pending ? `Offline · ${s.pending} waiting` : 'Offline',
+      dot: 'bg-faint',
+      hint: s.pending ? `Offline. ${waiting}` : 'Offline. Changes will sync when you reconnect',
+    }
+  if (s.error) return { label: 'Sync failed', dot: 'bg-danger', hint: 'Sync failed' }
+  if (s.pending) return { label: 'Syncing…', dot: 'bg-tag', hint: waiting }
+  return null
+}
+
+/**
+ * `status` once a problem has lasted SHOW_AFTER_MS; then it follows `status`
+ * (so the text stays current) and lingers MIN_VISIBLE_MS after it clears.
+ */
+function useSettled(status: Status | null): Status | null {
+  const [shown, setShown] = useState<Status | null>(null)
+  const shownAt = useRef(0)
+  const problem = status !== null
+  const latest = useRef(status)
+  latest.current = status
+
   useEffect(() => {
-    setLate(false)
-    if (!on) return
-    const t = window.setTimeout(() => setLate(true), ms)
+    if (problem) {
+      if (shownAt.current) return
+      const t = window.setTimeout(() => {
+        shownAt.current = Date.now()
+        setShown(latest.current)
+      }, SHOW_AFTER_MS)
+      return () => window.clearTimeout(t)
+    }
+    if (!shownAt.current) return
+    const t = window.setTimeout(
+      () => {
+        shownAt.current = 0
+        setShown(null)
+      },
+      Math.max(0, shownAt.current + MIN_VISIBLE_MS - Date.now()),
+    )
     return () => window.clearTimeout(t)
-  }, [on, ms])
-  return on && late
+  }, [problem])
+
+  // While showing, keep the text in step with the latest state.
+  useEffect(() => {
+    if (shownAt.current && status) setShown(status)
+  }, [status?.label, status?.dot])
+
+  return shown
 }

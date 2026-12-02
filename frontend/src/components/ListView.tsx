@@ -68,13 +68,13 @@ export function ListView() {
 
       <div className="flex-1 px-2 pb-8">
         {open.length === 0 && done.length === 0 ? (
-          <p className="px-2 py-12 text-center text-neutral-500">
+          <p className="px-2 py-12 text-center text-muted">
             {s.loaded ? 'The list is empty.' : 'Loading…'}
           </p>
         ) : (
           <>
             {toCheck.length > 0 && (
-              <section className="mt-2 rounded-xl bg-amber-50 pb-1 dark:bg-amber-950/40">
+              <section className="mt-2 rounded-xl bg-tag-soft pb-1">
                 <SectionTitle>Check at home first ({toCheck.length})</SectionTitle>
                 <ul>
                   {toCheck.map((item) => (
@@ -100,7 +100,7 @@ export function ListView() {
                       ) : (
                         list.title
                       )}
-                      <span className="text-sm font-normal text-neutral-500">{list.count}</span>
+                      <span className="text-sm font-normal text-muted">{list.count}</span>
                     </h2>
                     <button
                       type="button"
@@ -130,10 +130,10 @@ export function ListView() {
             ))}
 
             {active.length === 0 && toCheck.length === 0 && (
-              <p className="px-2 py-6 text-center text-neutral-500">All done 🎉</p>
+              <p className="px-2 py-6 text-center text-muted">All done 🎉</p>
             )}
             {hidden > 0 && store && (
-              <p className="px-2 pt-4 text-center text-sm text-neutral-500">
+              <p className="px-2 pt-4 text-center text-sm text-muted">
                 {hidden} {hidden === 1 ? 'item is' : 'items are'} only for other stores.{' '}
                 <button type="button" className="underline" onClick={() => setPref('storeId', null)}>
                   Show all
@@ -208,7 +208,7 @@ function Row({
   const meta = [item.note, ...stores].filter(Boolean).join(' · ')
 
   return (
-    <li className="group flex items-center gap-1 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-900">
+    <li className="group flex items-center gap-1 rounded-lg hover:bg-hover">
       <button
         type="button"
         role="checkbox"
@@ -220,8 +220,8 @@ function Row({
         <span
           className={`grid h-6 w-6 place-items-center rounded-full border-2 ${
             item.checked
-              ? 'border-green-600 bg-green-600 text-white'
-              : 'border-neutral-300 dark:border-neutral-600'
+              ? 'border-accent bg-accent text-on-accent'
+              : 'border-line-strong'
           }`}
         >
           {item.checked && <CheckIcon />}
@@ -230,17 +230,17 @@ function Row({
 
       <button type="button" onClick={onOpen} className="min-w-0 flex-1 py-2 text-left">
         <span className="flex items-baseline gap-2">
-          <span className={`truncate ${item.checked ? 'text-neutral-400 line-through' : ''}`}>{item.name}</span>
-          {byOther && <span className="shrink-0 text-xs text-neutral-400">{byOther}</span>}
+          <span className={`truncate ${item.checked ? 'text-faint line-through' : ''}`}>{item.name}</span>
+          {byOther && <span className="shrink-0 text-xs text-faint">{byOther}</span>}
         </span>
-        {meta && <span className="block truncate text-xs text-neutral-500">{meta}</span>}
+        {meta && <span className="block truncate text-xs text-muted">{meta}</span>}
       </button>
 
       <button
         type="button"
         aria-label={`Remove ${item.name}`}
         onClick={() => showToast(`Removed ${item.name}`, removeItems([item.id]))}
-        className="grid h-11 w-11 shrink-0 place-items-center text-neutral-400 hover:text-red-600"
+        className="grid h-11 w-11 shrink-0 place-items-center text-faint hover:text-danger"
       >
         <XIcon />
       </button>
@@ -254,19 +254,19 @@ function CheckRow({ item, onOpen }: { item: Item; onOpen: () => void }) {
     <li className="flex items-center gap-2 px-2">
       <button type="button" onClick={onOpen} className="min-w-0 flex-1 py-2 text-left">
         <span className="block truncate">{item.name}</span>
-        {item.note && <span className="block truncate text-xs text-neutral-500">{item.note}</span>}
+        {item.note && <span className="block truncate text-xs text-muted">{item.note}</span>}
       </button>
       <button
         type="button"
         onClick={() => showToast(`${item.name}: already have it`, removeItems([item.id]))}
-        className="rounded-lg px-3 py-1.5 text-sm text-neutral-600 hover:bg-amber-100 dark:text-neutral-300 dark:hover:bg-amber-900/50"
+        className="rounded-lg px-3 py-1.5 text-sm text-muted hover:bg-tag-soft"
       >
         Have it
       </button>
       <button
         type="button"
         onClick={() => confirmNeeded(item.id)}
-        className="rounded-lg bg-amber-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-amber-600"
+        className="rounded-lg bg-tag px-3 py-1.5 text-sm font-medium text-on-tag hover:bg-tag/85"
       >
         Need it
       </button>
@@ -341,7 +341,7 @@ function ItemSheet({ item, s, onClose }: { item: Item; s: Snapshot; onClose: () 
               New
             </button>
           </div>
-          <p className="mt-1 text-xs text-neutral-500">Remembered for next time you add {name.trim() || 'it'}.</p>
+          <p className="mt-1 text-xs text-muted">Remembered for next time you add {name.trim() || 'it'}.</p>
         </div>
         {s.stores.length > 0 && (
           <div>
@@ -359,7 +359,7 @@ function ItemSheet({ item, s, onClose }: { item: Item; s: Snapshot; onClose: () 
             Check at home before buying
           </Toggle>
         )}
-        {item.added_by && <p className="text-xs text-neutral-500">Added by {item.added_by}</p>}
+        {item.added_by && <p className="text-xs text-muted">Added by {item.added_by}</p>}
         <div className="flex gap-2">
           <button
             type="button"
@@ -367,7 +367,7 @@ function ItemSheet({ item, s, onClose }: { item: Item; s: Snapshot; onClose: () 
               showToast(`Removed ${item.name}`, removeItems([item.id]))
               onClose()
             }}
-            className="rounded-lg px-4 py-2 font-medium text-red-600 hover:bg-red-50 dark:hover:bg-red-950"
+            className="rounded-lg px-4 py-2 font-medium text-danger hover:bg-danger/10"
           >
             Remove
           </button>

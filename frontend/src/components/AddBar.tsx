@@ -122,8 +122,8 @@ export function AddBar({ s, store }: { s: Snapshot; store: Store | null }) {
           title="Quick add"
           className={`grid w-11 shrink-0 place-items-center rounded-lg border ${
             menuOpen
-              ? 'border-green-600 bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-400'
-              : 'border-neutral-300 text-neutral-600 hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-900'
+              ? 'border-accent bg-accent/10 text-accent'
+              : 'border-line-strong text-muted hover:bg-hover'
           }`}
         >
           <BoltIcon className="h-5 w-5" />
@@ -137,7 +137,7 @@ export function AddBar({ s, store }: { s: Snapshot; store: Store | null }) {
           }}
           title="Add it, but check at home first"
           aria-label="Maybe: add it, but check at home first"
-          className="flex shrink-0 items-center gap-1 rounded-lg border border-amber-500 px-3 text-sm font-medium text-amber-700 hover:bg-amber-50 disabled:opacity-40 dark:text-amber-400 dark:hover:bg-amber-950"
+          className="flex shrink-0 items-center gap-1 rounded-lg border border-tag-strong px-3 text-sm font-medium text-tag-ink hover:bg-tag-soft disabled:opacity-40"
         >
           <HouseIcon className="h-5 w-5" />
           <span className="hidden min-[420px]:inline">Maybe</span>
@@ -152,7 +152,7 @@ export function AddBar({ s, store }: { s: Snapshot; store: Store | null }) {
         role="listbox"
         aria-label="Past items"
         hidden={!showMatches}
-        className="absolute inset-x-0 top-full z-30 mt-1 overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-lg dark:border-neutral-800 dark:bg-neutral-900"
+        className="absolute inset-x-0 top-full z-30 mt-1 overflow-hidden rounded-xl border border-line bg-surface shadow-lg"
       >
         {showMatches &&
           matches.map((p, i) => (
@@ -168,14 +168,14 @@ export function AddBar({ s, store }: { s: Snapshot; store: Store | null }) {
               }}
               onMouseEnter={() => setPicked(i)}
               className={`flex cursor-pointer items-baseline gap-2 px-3 py-2.5 ${
-                i === highlighted ? 'bg-green-50 dark:bg-green-950' : ''
+                i === highlighted ? 'bg-accent/10' : ''
               }`}
             >
               <span className="min-w-0 flex-1 truncate">
                 <Highlight text={p.name} query={query} />
               </span>
               {p.category_id && s.category.has(p.category_id) && (
-                <span className="shrink-0 text-xs text-neutral-500">{s.category.get(p.category_id)!.name}</span>
+                <span className="shrink-0 text-xs text-muted">{s.category.get(p.category_id)!.name}</span>
               )}
             </li>
           ))}
@@ -200,7 +200,7 @@ export function AddBar({ s, store }: { s: Snapshot; store: Store | null }) {
           />
           {!store && s.stores.length > 0 && (
             <div className="flex min-w-0 items-center gap-1.5">
-              <span className="shrink-0 text-xs text-neutral-500">Adding to</span>
+              <span className="shrink-0 text-xs text-muted">Adding to</span>
               <RadioChips
                 small
                 label="Add to which store's list"
@@ -281,17 +281,17 @@ function QuickAddMenu({
       ref={ref}
       role="menu"
       aria-label="Quick add"
-      className="absolute inset-x-0 top-full z-30 mt-1 flex max-h-[60dvh] flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-lg dark:border-neutral-800 dark:bg-neutral-900"
+      className="absolute inset-x-0 top-full z-30 mt-1 flex max-h-[60dvh] flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-lg"
     >
       <div className="overflow-y-auto py-1">
         {rows.length === 0 ? (
-          <p className="px-3 py-4 text-sm text-neutral-500">
+          <p className="px-3 py-4 text-sm text-muted">
             Nothing here yet. Star items in Settings to put them in quick add.
           </p>
         ) : (
           groups.map((g, gi) => (
             <div key={g.category?.id ?? gi}>
-              <div className="px-3 pt-2 pb-1 text-xs font-semibold tracking-wide text-neutral-500 uppercase">
+              <div className="px-3 pt-2 pb-1 text-sm font-semibold text-muted">
                 {fallback ? 'Most added' : (g.category?.name ?? 'Other')}
               </div>
               {g.items.map((p) => {
@@ -303,15 +303,15 @@ function QuickAddMenu({
                     role="menuitem"
                     disabled={there}
                     onClick={() => onAdd(p.name)}
-                    className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-neutral-100 disabled:hover:bg-transparent dark:hover:bg-neutral-800"
+                    className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-hover disabled:hover:bg-transparent"
                   >
-                    <span className={`min-w-0 flex-1 truncate ${there ? 'text-neutral-400' : ''}`}>{p.name}</span>
+                    <span className={`min-w-0 flex-1 truncate ${there ? 'text-faint' : ''}`}>{p.name}</span>
                     {there ? (
-                      <span className="flex items-center gap-1 text-xs text-green-700 dark:text-green-400">
+                      <span className="flex items-center gap-1 text-xs text-accent">
                         <CheckIcon className="h-3.5 w-3.5" /> On the list
                       </span>
                     ) : (
-                      <span className="text-lg leading-none text-green-700 dark:text-green-400">+</span>
+                      <span className="text-lg leading-none text-accent">+</span>
                     )}
                   </button>
                 )
@@ -323,7 +323,7 @@ function QuickAddMenu({
       <a
         href="#settings"
         onClick={close}
-        className="border-t border-neutral-200 px-3 py-2.5 text-center text-sm font-medium text-green-700 dark:border-neutral-800 dark:text-green-400"
+        className="border-t border-line px-3 py-2.5 text-center text-sm font-medium text-accent"
       >
         Edit quick-add items
       </a>

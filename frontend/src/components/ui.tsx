@@ -5,19 +5,19 @@ import { AccountMenu } from './AccountMenu'
 import { SyncBadge } from './SyncBadge'
 
 export const inputClass =
-  'min-w-0 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-base outline-none focus:border-green-600 focus:ring-2 focus:ring-green-600/20 dark:border-neutral-700 dark:bg-neutral-900'
+  'min-w-0 rounded-lg border border-line-strong bg-surface px-3 py-2 text-base outline-none focus:border-accent focus:ring-2 focus:ring-accent/20'
 
 export const subtleButton =
-  'rounded-md px-2 py-1 text-xs text-neutral-500 hover:bg-neutral-200 dark:hover:bg-neutral-800'
+  'rounded-md px-2 py-1 text-xs text-muted hover:bg-hover'
 
 export const primaryButton =
-  'rounded-lg bg-green-600 px-4 py-2 font-medium text-white hover:bg-green-700 disabled:opacity-40'
+  'rounded-lg bg-accent px-4 py-2 font-medium text-on-accent hover:bg-accent/90 disabled:opacity-40'
 
 export const quietButton =
-  'rounded-md px-2 py-1 text-sm text-neutral-600 hover:bg-neutral-200 dark:text-neutral-400 dark:hover:bg-neutral-800'
+  'rounded-md px-2 py-1 text-sm text-muted hover:bg-hover'
 
 export const secondaryButton =
-  'rounded-lg border border-neutral-300 px-4 py-2 font-medium hover:bg-neutral-100 disabled:opacity-40 dark:border-neutral-700 dark:hover:bg-neutral-900'
+  'rounded-lg border border-line-strong px-4 py-2 font-medium hover:bg-hover disabled:opacity-40'
 
 /** Sticky page header: title row with sync status, plus whatever the page adds below. */
 export function TopBar({
@@ -33,7 +33,7 @@ export function TopBar({
 }) {
   const user = useUser()
   return (
-    <header className="sticky top-0 z-10 border-b border-neutral-200 bg-neutral-50/90 px-4 pt-[calc(env(safe-area-inset-top)+0.5rem)] pb-2.5 backdrop-blur dark:border-neutral-800 dark:bg-neutral-950/90">
+    <header className="sticky top-0 z-10 border-b border-line bg-paper/90 px-4 pt-[calc(env(safe-area-inset-top)+0.5rem)] pb-2.5 backdrop-blur">
       <div className="flex h-9 items-center gap-2">
         <img src="/icon.svg" alt="" className="h-7 w-7" />
         <h1 className="min-w-0 flex-1 truncate text-lg font-semibold">{title}</h1>
@@ -66,8 +66,8 @@ export function Chip({
       aria-pressed={on}
       className={`shrink-0 rounded-full border px-3 py-1 text-sm whitespace-nowrap ${
         on
-          ? 'border-green-600 bg-green-600 text-white'
-          : 'border-neutral-300 hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-900'
+          ? 'border-accent bg-accent text-on-accent'
+          : 'border-line-strong hover:bg-hover'
       }`}
     >
       {children}
@@ -100,8 +100,8 @@ export function RadioChips({
           onClick={() => onChange(o.id)}
           className={`shrink-0 rounded-full border whitespace-nowrap ${small ? 'px-2.5 py-0.5 text-xs' : 'px-3 py-1 text-sm'} ${
             o.id === value
-              ? 'border-green-600 bg-green-600 text-white'
-              : 'border-neutral-300 hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-900'
+              ? 'border-accent bg-accent text-on-accent'
+              : 'border-line-strong hover:bg-hover'
           }`}
         >
           {o.label}
@@ -127,7 +127,7 @@ export function Segmented({
     <div
       role="tablist"
       aria-label={label}
-      className="flex gap-1 overflow-x-auto rounded-xl bg-neutral-200/70 p-1 dark:bg-neutral-800/70"
+      className="flex gap-1 overflow-x-auto rounded-xl bg-hover p-1"
     >
       {options.map((o) => (
         <button
@@ -138,8 +138,8 @@ export function Segmented({
           onClick={() => onChange(o.id)}
           className={`min-w-0 flex-1 shrink-0 truncate rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap ${
             o.id === value
-              ? 'bg-white text-neutral-900 shadow-sm dark:bg-neutral-950 dark:text-neutral-100'
-              : 'text-neutral-600 dark:text-neutral-400'
+              ? 'bg-surface text-ink shadow-sm'
+              : 'text-muted'
           }`}
         >
           {o.label}
@@ -171,7 +171,7 @@ export function Toggle({
       />
       <span
         aria-hidden="true"
-        className="relative h-7 w-12 shrink-0 rounded-full bg-neutral-300 transition-colors peer-checked:bg-amber-500 peer-focus-visible:ring-2 peer-focus-visible:ring-amber-500/40 after:absolute after:top-0.5 after:left-0.5 after:h-6 after:w-6 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-5 dark:bg-neutral-700"
+        className="relative h-7 w-12 shrink-0 rounded-full bg-line-strong transition-colors peer-checked:bg-tag-strong peer-focus-visible:ring-2 peer-focus-visible:ring-tag-strong/40 after:absolute after:top-0.5 after:left-0.5 after:h-6 after:w-6 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-5"
       />
     </label>
   )
@@ -203,11 +203,11 @@ export function Sheet({
         aria-modal="true"
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[90dvh] w-full max-w-xl flex-col rounded-t-2xl bg-white pb-[env(safe-area-inset-bottom)] shadow-xl sm:rounded-2xl dark:bg-neutral-900"
+        className="flex max-h-[90dvh] w-full max-w-xl flex-col rounded-t-2xl bg-surface pb-[env(safe-area-inset-bottom)] shadow-xl sm:rounded-2xl"
       >
-        <div className="flex items-center gap-2 border-b border-neutral-200 px-4 py-3 dark:border-neutral-800">
+        <div className="flex items-center gap-2 border-b border-line px-4 py-3">
           <h2 className="flex-1 truncate font-semibold">{title}</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="-mr-2 p-2 text-neutral-500">
+          <button type="button" onClick={onClose} aria-label="Close" className="-mr-2 p-2 text-muted">
             <XIcon />
           </button>
         </div>
@@ -219,14 +219,14 @@ export function Sheet({
 
 export function Label({ children }: { children: ReactNode }) {
   return (
-    <div className="mb-1 text-xs font-semibold tracking-wide text-neutral-500 uppercase">{children}</div>
+    <div className="mb-1 text-sm font-semibold text-muted">{children}</div>
   )
 }
 
 export function SectionTitle({ children, right }: { children: ReactNode; right?: ReactNode }) {
   return (
     <div className="flex items-center justify-between px-2 pt-3 pb-0.5">
-      <h2 className="text-xs font-semibold tracking-wide text-neutral-500 uppercase">{children}</h2>
+      <h2 className="text-sm font-semibold text-muted">{children}</h2>
       {right}
     </div>
   )
@@ -292,7 +292,7 @@ export function Field({
         {...input}
       />
       {hint && (
-        <span id={`${id}-hint`} className="text-xs text-neutral-500">
+        <span id={`${id}-hint`} className="text-xs text-muted">
           {hint}
         </span>
       )}
@@ -301,7 +301,7 @@ export function Field({
 }
 
 export function ErrorText({ children }: { children: ReactNode }) {
-  return children ? <p className="text-sm text-red-600 dark:text-red-400">{children}</p> : null
+  return children ? <p className="text-sm text-danger">{children}</p> : null
 }
 
 /** Centered card with the app icon, used by sign-in, setup and invite screens. */
@@ -312,7 +312,7 @@ export function AuthCard({ title, subtitle, children }: { title: string; subtitl
         <div className="flex flex-col items-center gap-2 pb-2 text-center">
           <img src="/icon.svg" alt="" className="h-14 w-14" />
           <h1 className="text-xl font-semibold">{title}</h1>
-          {subtitle && <p className="text-sm text-neutral-500">{subtitle}</p>}
+          {subtitle && <p className="text-sm text-muted">{subtitle}</p>}
         </div>
         {children}
       </div>

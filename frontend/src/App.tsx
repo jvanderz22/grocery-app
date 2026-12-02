@@ -53,7 +53,7 @@ function Shell() {
     <main className="mx-auto flex min-h-dvh max-w-xl flex-col pb-[var(--tabbar)]">
       <View />
       <ToastBar />
-      <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-neutral-200 bg-neutral-50/95 pb-[env(safe-area-inset-bottom)] backdrop-blur dark:border-neutral-800 dark:bg-neutral-950/95">
+      <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
         <div className="mx-auto flex h-14 max-w-xl">
           {TABS.map((t) => {
             const on = t === tab
@@ -70,10 +70,10 @@ function Shell() {
                 }}
                 aria-current={on ? 'page' : undefined}
                 className={`flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${
-                  on ? 'text-green-700 dark:text-green-400' : 'text-neutral-500'
+                  on ? 'text-accent' : 'text-muted'
                 }`}
               >
-                <span className={`grid h-7 w-14 place-items-center rounded-full ${on ? 'bg-green-600/10' : ''}`}>
+                <span className={`grid h-7 w-14 place-items-center rounded-full ${on ? 'bg-accent/10' : ''}`}>
                   <t.icon />
                 </span>
                 {t.label}
@@ -97,7 +97,7 @@ function ToastBar() {
     >
       <div
         key={toast.id}
-        className="flex w-full max-w-md items-center gap-3 rounded-xl bg-neutral-900 py-2 pr-2 pl-4 text-sm text-white shadow-lg dark:bg-neutral-100 dark:text-neutral-900"
+        className="flex w-full max-w-md items-center gap-3 rounded-xl bg-ink py-2 pr-2 pl-4 text-sm text-paper shadow-lg"
       >
         <span className="min-w-0 flex-1 truncate">{toast.message}</span>
         {toast.undo && (
@@ -107,7 +107,7 @@ function ToastBar() {
               toast.undo!()
               dismissToast()
             }}
-            className="rounded-lg px-3 py-2 font-semibold text-green-400 dark:text-green-700"
+            className="rounded-lg px-3 py-2 font-semibold text-paper underline-offset-4 hover:underline"
           >
             Undo
           </button>

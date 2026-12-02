@@ -77,7 +77,7 @@ function SignIn() {
         <button type="submit" disabled={busy || !username || !password} className={primaryButton}>
           {busy ? 'Signing in…' : 'Sign in'}
         </button>
-        <p className="text-center text-xs text-neutral-500">
+        <p className="text-center text-xs text-muted">
           New here? Ask someone on the list for an invite link.
         </p>
       </form>

@@ -7,7 +7,9 @@ import { VitePWA } from 'vite-plugin-pwa'
 // (API data must always hit the network).
 const BACKEND_PATHS = ['/api', '/healthz']
 
-const BRAND = '#16a34a'
+// Matches --paper in src/index.css (and the theme-color meta tags in index.html),
+// so the installed app's title/status bar blends into the page.
+const PAPER = '#f5f7f4'
 
 export default defineConfig({
   plugins: [
@@ -25,8 +27,8 @@ export default defineConfig({
         scope: '/',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#fafafa',
-        theme_color: BRAND,
+        background_color: PAPER,
+        theme_color: PAPER,
         icons: [
           { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
@@ -41,7 +43,7 @@ export default defineConfig({
       },
       workbox: {
         // Precache only the app shell; API calls go straight to the network.
-        globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: BACKEND_PATHS.map((p) => new RegExp(`^${p}(/|$)`)),
         cleanupOutdatedCaches: true,

@@ -32,7 +32,7 @@ export function RecipesView() {
           <button
             type="button"
             onClick={() => setOpen({ mode: 'edit', id: null })}
-            className="rounded-full bg-green-600 px-3 py-1 text-xs font-medium text-white hover:bg-green-700"
+            className="rounded-full bg-accent px-3 py-1 text-xs font-medium text-on-accent hover:bg-accent/90"
           >
             New
           </button>
@@ -40,7 +40,7 @@ export function RecipesView() {
       />
       <div className="flex-1 px-2 pt-2 pb-8">
         {s.recipes.length === 0 ? (
-          <p className="px-2 py-12 text-center text-neutral-500">
+          <p className="px-2 py-12 text-center text-muted">
             No recipes yet. Save one to add all its ingredients to the list in one go.
           </p>
         ) : (
@@ -48,7 +48,7 @@ export function RecipesView() {
             {s.recipes.map((r) => (
               <li
                 key={r.id}
-                className="flex items-center gap-2 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-900"
+                className="flex items-center gap-2 rounded-lg hover:bg-hover"
               >
                 <button
                   type="button"
@@ -56,7 +56,7 @@ export function RecipesView() {
                   className="min-w-0 flex-1 px-2 py-2.5 text-left"
                 >
                   <span className="block truncate">{r.name}</span>
-                  <span className="block truncate text-xs text-neutral-500">
+                  <span className="block truncate text-xs text-muted">
                     {r.ingredients.length
                       ? r.ingredients.map((i) => i.name).join(', ')
                       : 'No ingredients yet'}
@@ -66,7 +66,7 @@ export function RecipesView() {
                   type="button"
                   disabled={!r.ingredients.length}
                   onClick={() => setOpen({ mode: 'shop', id: r.id })}
-                  className="mr-1 shrink-0 rounded-lg border border-green-600 px-3 py-1.5 text-sm font-medium text-green-700 hover:bg-green-50 disabled:opacity-40 dark:text-green-400 dark:hover:bg-green-950"
+                  className="mr-1 shrink-0 rounded-lg border border-accent px-3 py-1.5 text-sm font-medium text-accent hover:bg-accent/10 disabled:opacity-40"
                 >
                   Add to list
                 </button>
@@ -171,7 +171,7 @@ function RecipeEditor({ recipe, s, onClose }: { recipe: Recipe | null; s: Snapsh
                   type="button"
                   aria-label="Remove ingredient"
                   onClick={() => setRows((cur) => cur.filter((_, j) => j !== i))}
-                  className="px-1 text-neutral-400 hover:text-red-600"
+                  className="px-1 text-faint hover:text-danger"
                 >
                   <XIcon />
                 </button>
@@ -181,7 +181,7 @@ function RecipeEditor({ recipe, s, onClose }: { recipe: Recipe | null; s: Snapsh
           <button
             type="button"
             onClick={() => setRows((cur) => [...cur, { name: '', amount: '' }])}
-            className="mt-2 text-sm font-medium text-green-700 dark:text-green-400"
+            className="mt-2 text-sm font-medium text-accent"
           >
             + Add ingredient
           </button>
@@ -208,7 +208,7 @@ function RecipeEditor({ recipe, s, onClose }: { recipe: Recipe | null; s: Snapsh
                 remove('recipe', recipe.id)
                 onClose()
               }}
-              className="rounded-lg px-4 py-2 font-medium text-red-600 hover:bg-red-50 dark:hover:bg-red-950"
+              className="rounded-lg px-4 py-2 font-medium text-danger hover:bg-danger/10"
             >
               Delete
             </button>
@@ -248,7 +248,7 @@ function AddToList({ recipe, s, onClose }: { recipe: Recipe; s: Snapshot; onClos
       <ul className="-mx-2 mb-4">
         {recipe.ingredients.map((ing, i) => (
           <li key={i}>
-            <label className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-neutral-100 dark:hover:bg-neutral-800">
+            <label className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-hover">
               <input
                 type="checkbox"
                 checked={picked.has(i)}
@@ -260,14 +260,14 @@ function AddToList({ recipe, s, onClose }: { recipe: Recipe; s: Snapshot; onClos
                     return next
                   })
                 }
-                className="h-5 w-5 accent-green-600"
+                className="h-5 w-5 accent-accent"
               />
               <span className="min-w-0 flex-1 truncate">
                 {ing.name}
-                {ing.amount && <span className="text-neutral-500"> · {ing.amount}</span>}
+                {ing.amount && <span className="text-muted"> · {ing.amount}</span>}
               </span>
               {onList.has(normalize(ing.name)) && (
-                <span className="shrink-0 text-xs text-neutral-500">on the list</span>
+                <span className="shrink-0 text-xs text-muted">on the list</span>
               )}
             </label>
           </li>
@@ -290,7 +290,7 @@ function AddToList({ recipe, s, onClose }: { recipe: Recipe; s: Snapshot; onClos
           disabled={!chosen.length}
           onClick={() => go(true)}
           title="Put them in “Check at home first” so you can tick off what you already have"
-          className="flex items-center gap-1.5 rounded-lg border border-amber-500 px-4 py-2 font-medium text-amber-700 hover:bg-amber-50 disabled:opacity-40 dark:text-amber-400 dark:hover:bg-amber-950"
+          className="flex items-center gap-1.5 rounded-lg border border-tag-strong px-4 py-2 font-medium text-tag-ink hover:bg-tag-soft disabled:opacity-40"
         >
           <HouseIcon />
           Add {chosen.length} to check
