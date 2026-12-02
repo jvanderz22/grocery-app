@@ -19,24 +19,32 @@ export const quietButton =
 export const secondaryButton =
   'rounded-lg border border-line-strong px-4 py-2 font-medium hover:bg-hover disabled:opacity-40'
 
-/** Sticky page header: title row with sync status, plus whatever the page adds below. */
+/**
+ * Sticky page header: the page title (or `lead`, e.g. the list's store tabs, in
+ * its place), sync status and the account menu, plus whatever the page adds below.
+ */
 export function TopBar({
   title,
+  lead,
   s,
   right,
   children,
 }: {
   title: string
+  lead?: ReactNode
   s: Snapshot
   right?: ReactNode
   children?: ReactNode
 }) {
   const user = useUser()
   return (
-    <header className="sticky top-0 z-10 border-b border-line bg-paper/90 px-4 pt-[calc(env(safe-area-inset-top)+0.5rem)] pb-2.5 backdrop-blur">
-      <div className="flex h-9 items-center gap-2">
-        <img src="/icon.svg" alt="" className="h-7 w-7" />
-        <h1 className="min-w-0 flex-1 truncate text-lg font-semibold">{title}</h1>
+    <header className="sticky top-0 z-10 border-b border-line bg-paper/90 px-3 pt-[calc(env(safe-area-inset-top)+0.5rem)] pb-2 backdrop-blur">
+      <div className="flex min-h-10 items-center gap-2">
+        {lead ? (
+          <div className="min-w-0 flex-1">{lead}</div>
+        ) : (
+          <h1 className="min-w-0 flex-1 truncate pl-1 text-xl font-semibold">{title}</h1>
+        )}
         {right}
         <SyncBadge s={s} />
         {user && <AccountMenu user={user} />}
@@ -156,7 +164,8 @@ export function Segmented({
             aria-selected={on}
             onClick={() => onChange(o.id)}
             data-store-color={o.color}
-            className={`relative flex min-w-0 flex-1 shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap ${
+            // flex-auto: each tab grows from its own width, so long store names keep their room.
+            className={`relative flex min-w-0 flex-auto items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap ${
               on ? 'bg-surface text-ink shadow-sm' : 'text-muted'
             } ${
               // The selected store is underlined in its color.
@@ -250,7 +259,7 @@ export function Label({ children }: { children: ReactNode }) {
 
 export function SectionTitle({ children, right }: { children: ReactNode; right?: ReactNode }) {
   return (
-    <div className="flex items-center justify-between px-2 pt-3 pb-0.5">
+    <div className="flex items-center justify-between px-3 pt-3 pb-0.5">
       <h2 className="text-sm font-semibold text-muted">{children}</h2>
       {right}
     </div>
@@ -285,6 +294,15 @@ export function ChevronIcon({ dir, className = icon }: { dir: 'up' | 'down'; cla
         strokeLinecap="round"
         strokeLinejoin="round"
       />
+    </svg>
+  )
+}
+
+export function PencilIcon({ className = icon }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M4 20h4L19 9a2.8 2.8 0 00-4-4L4 16v4z" strokeLinejoin="round" />
+      <path d="M13.5 6.5l4 4" strokeLinecap="round" />
     </svg>
   )
 }

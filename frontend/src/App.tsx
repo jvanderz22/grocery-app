@@ -50,10 +50,10 @@ function Shell() {
   useEffect(() => startSync(), [])
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-xl flex-col pb-[var(--tabbar)]">
+    <main className="mx-auto flex min-h-dvh max-w-xl flex-col pb-[calc(var(--tabbar)+var(--addbar))]">
       <View />
       <ToastBar />
-      <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+      <nav data-tabbar className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
         <div className="mx-auto flex h-14 max-w-xl">
           {TABS.map((t) => {
             const on = t === tab
@@ -93,7 +93,7 @@ function ToastBar() {
   return (
     <div
       role="status"
-      className="fixed inset-x-0 bottom-[calc(var(--tabbar)+0.75rem)] z-30 flex justify-center px-4"
+      className="fixed inset-x-0 bottom-[calc(var(--tabbar)+var(--addbar)+0.75rem)] z-30 flex justify-center px-4"
     >
       <div
         key={toast.id}

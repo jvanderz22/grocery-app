@@ -129,3 +129,37 @@ body {
   overscroll-behavior-y: none;
   -webkit-tap-highlight-color: transparent;
 }
+
+/* Height of the list's add bar (at the bottom, above the tab bar); 0 on other pages. */
+:root {
+  --addbar: 0px;
+}
+:root:has([data-addbar]) {
+  --addbar: 3.75rem;
+}
+
+/* While typing into the add bar on a phone, the keyboard takes the tab bar's place. */
+html[data-composing] [data-tabbar] {
+  display: none;
+}
+
+/*
+ * A checked item's name: a line draws across it left to right and the text
+ * fades. Nothing moves. The line is a background, so it follows the text's
+ * width rather than the row's.
+ */
+.strike {
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 58% / 0% 0.085em;
+  transition:
+    background-size 240ms cubic-bezier(0.3, 0, 0.2, 1),
+    color 240ms ease-out;
+}
+.strike[data-on='true'] {
+  background-size: 100% 0.085em;
+  color: var(--faint);
+}
+@media (prefers-reduced-motion: reduce) {
+  .strike {
+    transition: none;
+  }
+}
