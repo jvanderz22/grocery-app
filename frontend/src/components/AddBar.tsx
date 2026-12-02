@@ -41,6 +41,8 @@ export function AddBar({ s, store }: { s: Snapshot; store: Store | null }) {
 
   const composing = focused || inside
   const keyboard = useOnScreenKeyboard(composing)
+  // Matches open upward from the bottom bar, but downward from the top bar on wide screens.
+  const upward = !useMedia('(min-width: 64rem)')
 
   const onList = new Set(s.items.filter((i) => !i.checked).map((i) => normalize(i.name)))
   const query = normalize(draft)
@@ -71,11 +73,13 @@ export function AddBar({ s, store }: { s: Snapshot; store: Store | null }) {
 
   function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
     if (!showMatches) return
-    // Matches open upward, best one nearest the box: ArrowUp moves away from it.
-    if (e.key === 'ArrowUp') {
+    // The best match sits nearest the box, so the key pointing away from the box goes down the list.
+    const away = upward ? 'ArrowUp' : 'ArrowDown'
+    const toward = upward ? 'ArrowDown' : 'ArrowUp'
+    if (e.key === away) {
       e.preventDefault()
       setPicked(Math.min(highlighted + 1, matches.length - 1))
-    } else if (e.key === 'ArrowDown') {
+    } else if (e.key === toward) {
       e.preventDefault()
       setPicked(Math.max(highlighted - 1, -1))
     } else if (e.key === 'Escape') {
@@ -88,7 +92,8 @@ export function AddBar({ s, store }: { s: Snapshot; store: Store | null }) {
       ref={wrapper}
       data-addbar
       // Above the tab bar; while typing on a phone, right on top of the keyboard instead.
-      className={`fixed inset-x-0 z-20 border-t border-line bg-paper/95 px-3 pt-2 backdrop-blur ${
+      // Wide screens: sticky across the top of the list instead (first in the column via order).
+      className={`fixed inset-x-0 z-20 border-t border-line bg-paper/95 px-3 pt-2 backdrop-blur lg:sticky lg:top-0 lg:bottom-auto lg:order-first lg:border-t-0 lg:border-b lg:px-7 lg:pt-5 lg:pb-3 ${
         keyboard.active ? '' : 'bottom-[var(--tabbar)] pb-2'
       }`}
       style={
@@ -103,13 +108,13 @@ export function AddBar({ s, store }: { s: Snapshot; store: Store | null }) {
       // Delayed like the input's own blur, so a tap on the store picker lands before the row hides.
       onBlur={() => window.setTimeout(() => setInside(!!wrapper.current?.contains(document.activeElement)), 150)}
     >
-      <div className="relative mx-auto max-w-xl">
+      <div className="relative mx-auto flex max-w-xl flex-col lg:mx-0 lg:max-w-3xl">
         <ul
           id={listId}
           role="listbox"
           aria-label="Past items"
           hidden={!showMatches}
-          className="absolute inset-x-0 bottom-full z-30 mb-2 flex flex-col-reverse overflow-hidden rounded-xl border border-line bg-surface shadow-lg"
+          className="absolute inset-x-0 bottom-full z-30 mb-2 flex flex-col-reverse overflow-hidden rounded-xl border border-line bg-surface shadow-lg lg:top-full lg:bottom-auto lg:mt-2 lg:mb-0 lg:flex-col"
         >
           {showMatches &&
             matches.map((p, i) => (
@@ -151,7 +156,7 @@ export function AddBar({ s, store }: { s: Snapshot; store: Store | null }) {
 
         {/* Only while adding, to keep the bar short. On one store's tab the store is implied. */}
         {(composing || draft || qty || menuOpen) && (
-          <div className="mb-2 flex items-center gap-3">
+          <div className="mb-2 flex items-center gap-3 lg:order-last lg:mt-2 lg:mb-0">
             <input
               form={formId}
               value={qty}
@@ -390,7 +395,7 @@ function QuickAddMenu({
       role="menu"
       aria-label="Quick add"
       style={{ maxHeight: `min(60dvh, ${maxHeight}px)` }}
-      className="absolute inset-x-0 bottom-full z-30 mb-2 flex flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-lg"
+      className="absolute inset-x-0 bottom-full z-30 mb-2 flex flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-lg lg:top-full lg:bottom-auto lg:mt-2 lg:mb-0"
     >
       <div className="overflow-y-auto py-1">
         {rows.length === 0 ? (

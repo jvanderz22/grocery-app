@@ -9,10 +9,12 @@ export function SettingsView() {
   return (
     <>
       <TopBar title="Settings" s={s} />
-      <div className="flex flex-1 flex-col gap-8 px-4 pt-4 pb-8">
+      <div className="flex flex-1 flex-col gap-8 px-4 pt-4 pb-8 lg:grid lg:max-w-5xl lg:grid-cols-2 lg:items-start lg:gap-x-10 lg:px-7">
         <Items s={s} />
-        <Categories s={s} />
-        <Stores s={s} />
+        <div className="flex flex-col gap-8">
+          <Categories s={s} />
+          <Stores s={s} />
+        </div>
       </div>
     </>
   )

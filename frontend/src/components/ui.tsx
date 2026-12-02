@@ -38,7 +38,7 @@ export function TopBar({
 }) {
   const user = useUser()
   return (
-    <header className="sticky top-0 z-10 border-b border-line bg-paper/90 px-3 pt-[calc(env(safe-area-inset-top)+0.5rem)] pb-2 backdrop-blur">
+    <header className="sticky top-0 z-10 border-b border-line bg-paper/90 px-3 pt-[calc(env(safe-area-inset-top)+0.5rem)] pb-2 backdrop-blur lg:px-6 lg:pt-5 lg:pb-3">
       <div className="flex min-h-10 items-center gap-2">
         {lead ? (
           <div className="min-w-0 flex-1">{lead}</div>
@@ -46,8 +46,11 @@ export function TopBar({
           <h1 className="min-w-0 flex-1 truncate pl-1 text-xl font-semibold">{title}</h1>
         )}
         {right}
-        <SyncBadge s={s} />
-        {user && <AccountMenu user={user} />}
+        {/* On wide screens the side rail shows these. */}
+        <div className="contents lg:hidden">
+          <SyncBadge s={s} />
+          {user && <AccountMenu user={user} />}
+        </div>
       </div>
       {children}
     </header>

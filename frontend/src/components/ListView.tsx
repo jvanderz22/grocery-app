@@ -54,25 +54,28 @@ export function ListView() {
       data-store-color={store ? s.storeColor.get(store.id) : undefined}
       className={store ? 'store-accent contents' : 'contents'}
     >
-      <TopBar
-        title="Groceries"
-        s={s}
-        lead={
-          s.stores.length > 0 ? (
-            <Segmented
-              label="Show the list for"
-              options={[
-                { id: '', label: 'All' },
-                ...s.stores.map((st) => ({ id: st.id, label: st.name, color: s.storeColor.get(st.id) })),
-              ]}
-              value={storeId ?? ''}
-              onChange={(id) => setPref('storeId', id || null)}
-            />
-          ) : undefined
-        }
-      />
+      {/* Wide screens: the side rail has the store toggle and account, so no header. */}
+      <div className="contents lg:hidden">
+        <TopBar
+          title="Groceries"
+          s={s}
+          lead={
+            s.stores.length > 0 ? (
+              <Segmented
+                label="Show the list for"
+                options={[
+                  { id: '', label: 'All' },
+                  ...s.stores.map((st) => ({ id: st.id, label: st.name, color: s.storeColor.get(st.id) })),
+                ]}
+                value={storeId ?? ''}
+                onChange={(id) => setPref('storeId', id || null)}
+              />
+            ) : undefined
+          }
+        />
+      </div>
 
-      <div className="flex-1 px-2 pb-4">
+      <div className="flex-1 px-2 pb-4 lg:max-w-6xl lg:px-5 lg:pb-10">
         {visible.length === 0 ? (
           <p className="px-6 py-16 text-center text-muted">
             {!s.loaded ? (
@@ -95,7 +98,7 @@ export function ListView() {
                 <SectionTitle>
                   Check at home first <span className="font-normal">{toCheck.length}</span>
                 </SectionTitle>
-                <ul>
+                <ul className="lg:grid lg:grid-cols-2 lg:gap-x-8">
                   {toCheck.map((item) => (
                     <CheckRow key={item.id} item={item} onOpen={() => setEditing(item.id)} />
                   ))}
@@ -103,59 +106,71 @@ export function ListView() {
               </section>
             )}
 
-            {lists.map((list) => (
-              <section
-                key={list.key}
-                data-store-color={list.store ? s.storeColor.get(list.store.id) : undefined}
-                // Viewing all stores: each store's list is marked by its color down the left edge.
-                className={
-                  list.title
-                    ? `mt-3 rounded-r-xl border-l-[3px] pb-1 ${list.store ? 'border-store bg-store/6' : 'border-line'}`
-                    : ''
-                }
-              >
-                {list.title && (
-                  <div className="flex items-center gap-2 pt-2 pr-1 pl-3">
-                    <h2 className="flex min-w-0 flex-1 items-baseline gap-2">
-                      {list.store ? (
-                        <button
-                          type="button"
-                          onClick={() => setPref('storeId', list.store!.id)}
-                          className="truncate font-condensed text-xl font-semibold text-store hover:underline"
-                        >
-                          {list.title}
-                        </button>
-                      ) : (
-                        <span className="truncate font-condensed text-xl font-semibold">{list.title}</span>
-                      )}
-                      <span className="shrink-0 text-sm text-muted">{leftLabel(list.left, list.items.length)}</span>
-                    </h2>
-                    <button
-                      type="button"
-                      onClick={() => clearList(list.allItems, list.store?.name ?? null)}
-                      className={subtleButton}
-                    >
-                      Clear list
-                    </button>
+            {/* Wide screens, all stores: one column per store, side by side. */}
+            <div
+              className={
+                lists.length > 1
+                  ? 'lg:mt-3 lg:grid lg:grid-cols-[repeat(auto-fit,minmax(19rem,1fr))] lg:items-start lg:gap-4'
+                  : ''
+              }
+            >
+              {lists.map((list) => (
+                <section
+                  key={list.key}
+                  data-store-color={list.store ? s.storeColor.get(list.store.id) : undefined}
+                  // Viewing all stores: each store's list is marked by its color down the left edge.
+                  className={
+                    list.title
+                      ? `mt-3 rounded-r-xl border-l-[3px] pb-1 lg:mt-0 ${list.store ? 'border-store bg-store/6' : 'border-line'}`
+                      : ''
+                  }
+                >
+                  {list.title && (
+                    <div className="flex items-center gap-2 pt-2 pr-1 pl-3">
+                      <h2 className="flex min-w-0 flex-1 items-baseline gap-2">
+                        {list.store ? (
+                          <button
+                            type="button"
+                            onClick={() => setPref('storeId', list.store!.id)}
+                            className="truncate font-condensed text-xl font-semibold text-store hover:underline"
+                          >
+                            {list.title}
+                          </button>
+                        ) : (
+                          <span className="truncate font-condensed text-xl font-semibold">{list.title}</span>
+                        )}
+                        <span className="shrink-0 text-sm text-muted">{leftLabel(list.left, list.items.length)}</span>
+                      </h2>
+                      <button
+                        type="button"
+                        onClick={() => clearList(list.allItems, list.store?.name ?? null)}
+                        className={subtleButton}
+                      >
+                        Clear list
+                      </button>
+                    </div>
+                  )}
+                  {/* Wide screens, one list: its categories flow into columns instead of stretching rows. */}
+                  <div className={list.title ? '' : 'lg:columns-2 lg:gap-8 xl:columns-3'}>
+                    {list.groups.map((g) => (
+                      <div key={g.category?.id ?? 'other'} className="break-inside-avoid">
+                        <SectionTitle>{g.category?.name ?? 'Other'}</SectionTitle>
+                        <ul>
+                          {g.items.map((item) => (
+                            <Row key={item.id} item={item} onOpen={() => setEditing(item.id)} />
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
                   </div>
-                )}
-                {list.groups.map((g) => (
-                  <div key={g.category?.id ?? 'other'}>
-                    <SectionTitle>{g.category?.name ?? 'Other'}</SectionTitle>
-                    <ul>
-                      {g.items.map((item) => (
-                        <Row key={item.id} item={item} onOpen={() => setEditing(item.id)} />
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-                {list.title && list.items.length > list.left && (
-                  <div className="flex justify-end px-1 pt-1">
-                    <ClearChecked items={list.items.filter((i) => i.checked)} />
-                  </div>
-                )}
-              </section>
-            ))}
+                  {list.title && list.items.length > list.left && (
+                    <div className="flex justify-end px-1 pt-1">
+                      <ClearChecked items={list.items.filter((i) => i.checked)} />
+                    </div>
+                  )}
+                </section>
+              ))}
+            </div>
 
             {left === 0 && toCheck.length === 0 && checked.length > 0 && (
               <p className="px-2 pt-8 text-center text-muted">Everything's checked off.</p>

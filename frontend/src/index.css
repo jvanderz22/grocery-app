@@ -163,3 +163,12 @@ html[data-composing] [data-tabbar] {
     transition: none;
   }
 }
+
+/* Wide screens: a side rail replaces the tab bar, and the add bar sits at the top. */
+@media (min-width: 64rem) {
+  :root,
+  :root:has([data-addbar]) {
+    --tabbar: 0px;
+    --addbar: 0px;
+  }
+}

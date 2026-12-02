@@ -38,7 +38,7 @@ export function RecipesView() {
           </button>
         }
       />
-      <div className="flex-1 px-2 pt-2 pb-8">
+      <div className="flex-1 px-2 pt-2 pb-8 lg:max-w-3xl lg:px-5">
         {s.recipes.length === 0 ? (
           <p className="px-2 py-12 text-center text-muted">
             No recipes yet. Save one to add all its ingredients to the list in one go.

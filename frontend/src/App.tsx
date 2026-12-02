@@ -1,11 +1,16 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useUser } from './auth'
+import { AccountMenu } from './components/AccountMenu'
 import { AcceptInvite } from './components/AcceptInvite'
 import { ListView } from './components/ListView'
 import { Login } from './components/Login'
 import { RecipesView } from './components/RecipesView'
 import { SettingsView } from './components/SettingsView'
-import { startSync } from './store'
+import { availableAt } from './model'
+import { setPref, usePrefs } from './prefs'
+import { startSync, useData } from './store'
+import { SyncBadge } from './components/SyncBadge'
+import { StoreDot } from './components/ui'
 import { dismissToast, useToast } from './toast'
 
 export function App() {
@@ -42,6 +47,16 @@ function useHash() {
   )
 }
 
+/** Switch tabs. The list's hash is empty: "#" would leave a bare hash in the URL, so drop it instead. */
+function navigate(hash: string) {
+  if (hash) {
+    window.location.hash = hash
+    return
+  }
+  history.pushState(null, '', window.location.pathname)
+  window.dispatchEvent(new HashChangeEvent('hashchange'))
+}
+
 function Shell() {
   const hash = useHash()
   const tab = TABS.find((t) => t.hash === hash) ?? TABS[0]
@@ -50,10 +65,16 @@ function Shell() {
   useEffect(() => startSync(), [])
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-xl flex-col pb-[calc(var(--tabbar)+var(--addbar))]">
-      <View />
+    <div className="lg:flex">
+      <SideRail tab={tab} />
+      <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col pb-[calc(var(--tabbar)+var(--addbar))] lg:mx-0 lg:max-w-none lg:min-w-0 lg:flex-1">
+        <View />
+      </main>
       <ToastBar />
-      <nav data-tabbar className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+      <nav
+        data-tabbar
+        className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+      >
         <div className="mx-auto flex h-14 max-w-xl">
           {TABS.map((t) => {
             const on = t === tab
@@ -62,11 +83,8 @@ function Shell() {
                 key={t.label}
                 href={t.hash || '#'}
                 onClick={(e) => {
-                  if (t.hash) return
-                  // "#" would leave a bare hash in the URL; drop it entirely instead.
                   e.preventDefault()
-                  history.pushState(null, '', window.location.pathname)
-                  window.dispatchEvent(new HashChangeEvent('hashchange'))
+                  navigate(t.hash)
                 }}
                 aria-current={on ? 'page' : undefined}
                 className={`flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${
@@ -82,7 +100,90 @@ function Shell() {
           })}
         </div>
       </nav>
-    </main>
+    </div>
+  )
+}
+
+/**
+ * Wide screens: navigation, the store toggle (with what's left at each),
+ * sync status and the account, in a rail down the left instead of the tab bar.
+ */
+function SideRail({ tab }: { tab: (typeof TABS)[number] }) {
+  const s = useData()
+  const prefs = usePrefs()
+  const user = useUser()
+  const storeId = prefs.storeId && s.store.has(prefs.storeId) ? prefs.storeId : null
+  // What's left to buy, counted like the list's own "N left" (not the "check at home" items).
+  const left = (id: string | null) =>
+    s.items.filter((i) => !i.checked && !i.needs_check && availableAt(i, id, s.store)).length
+  const stores = [
+    { id: null, name: 'All stores', color: undefined },
+    ...s.stores.map((st) => ({ id: st.id, name: st.name, color: s.storeColor.get(st.id) })),
+  ]
+
+  return (
+    <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line px-3 pt-5 pb-4 lg:flex">
+      <div className="px-3 pb-6 font-condensed text-2xl font-semibold">Groceries</div>
+      <nav aria-label="Sections" className="flex flex-col gap-0.5">
+        {TABS.map((t) => {
+          const on = t === tab
+          return (
+            <a
+              key={t.label}
+              href={t.hash || '#'}
+              onClick={(e) => {
+                e.preventDefault()
+                navigate(t.hash)
+              }}
+              aria-current={on ? 'page' : undefined}
+              className={`flex items-center gap-3 rounded-lg px-3 py-2 font-medium ${
+                on ? 'bg-hover text-ink' : 'text-muted hover:bg-hover hover:text-ink'
+              }`}
+            >
+              <t.icon />
+              {t.label}
+            </a>
+          )
+        })}
+      </nav>
+
+      {s.stores.length > 0 && (
+        <div className="mt-8">
+          <h2 className="px-3 pb-1 text-sm font-semibold text-muted">Stores</h2>
+          <div role="radiogroup" aria-label="Show the list for" className="flex flex-col gap-0.5">
+            {stores.map((st) => {
+              const on = st.id === storeId
+              return (
+                <button
+                  key={st.id ?? 'all'}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  data-store-color={st.color}
+                  onClick={() => {
+                    setPref('storeId', st.id)
+                    if (tab.hash) navigate('')
+                  }}
+                  className={`flex items-center gap-3 rounded-lg px-3 py-2 text-left ${
+                    on ? 'bg-surface font-medium text-ink shadow-sm' : 'text-muted hover:bg-hover hover:text-ink'
+                  }`}
+                >
+                  {st.color ? <StoreDot className="h-2.5 w-2.5" /> : <span className="w-2.5" />}
+                  <span className="min-w-0 flex-1 truncate">{st.name}</span>
+                  <span className="text-sm text-muted tabular-nums">{left(st.id)}</span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
+      <div className="mt-auto flex items-center gap-2.5 px-1">
+        {user && <AccountMenu user={user} />}
+        <span className="min-w-0 flex-1 truncate text-sm text-muted">{user?.username}</span>
+        <SyncBadge s={s} />
+      </div>
+    </aside>
   )
 }
 
