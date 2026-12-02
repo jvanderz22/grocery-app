@@ -371,7 +371,7 @@ function GripIcon() {
 
 /**
  * Everything that's ever been on the list (plus anything added here), with its
- * category and whether it's in the quick-add menu. The search box doubles as
+ * category and whether it's in quick add (the one-tap chips above the add box). The search box doubles as
  * "add to quick add" for something that isn't remembered yet.
  */
 function timesAdded(n: number) {
@@ -399,7 +399,7 @@ function Items({ s }: { s: Snapshot }) {
   return (
     <Panel
       title="Items & quick add"
-      hint="Star an item to put it in the ⚡ quick-add menu. Categories set here are used whenever the item is added."
+      hint="Starred items show as one-tap chips when you add to the list. Categories set here are used whenever the item is added."
     >
       <form onSubmit={submit} className="flex gap-2">
         <input

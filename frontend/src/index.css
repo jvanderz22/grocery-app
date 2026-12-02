@@ -135,7 +135,15 @@ body {
   --addbar: 0px;
 }
 :root:has([data-addbar]) {
-  --addbar: 3.75rem;
+  --addbar: 4rem;
+}
+
+/* Horizontal chip rows scroll by touch without showing a scrollbar. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* While typing into the add bar on a phone, the keyboard takes the tab bar's place. */

@@ -338,10 +338,10 @@ export function AuthCard({ title, subtitle, children }: { title: string; subtitl
   )
 }
 
-export function BoltIcon({ className = icon }: { className?: string }) {
+export function PlusIcon({ className = icon }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2">
-      <path d="M13 3L5 13.5h6L10 21l8-10.5h-6L13 3z" strokeLinejoin="round" />
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2.25" aria-hidden="true">
+      <path d="M12 5v14M5 12h14" strokeLinecap="round" />
     </svg>
   )
 }

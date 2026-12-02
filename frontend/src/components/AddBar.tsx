@@ -1,7 +1,9 @@
 /**
- * The add bar, fixed at the bottom of the list within thumb reach: a type-ahead
- * over remembered items, the quick-add menu, "Maybe" (soft-add), an optional
- * quantity, and which store's list new items join.
+ * The add bar: one field for adding to the list, fixed at the bottom on phones
+ * (thumb reach) and sticky at the top on wide screens. While you're adding it
+ * grows the rest: your quick-add items as one-tap chips (swapped for matches
+ * once you type), an optional quantity, "Check at home", and which store's
+ * list new items join.
  */
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { groupByCategory, normalize, orderedCategories, suggest } from '../model'
@@ -9,9 +11,15 @@ import { addItem, type Snapshot } from '../store'
 import type { Product, Store } from '../types'
 import { setPref, usePrefs } from '../prefs'
 import { showToast } from '../toast'
-import { BoltIcon, CheckIcon, ChevronIcon, HouseIcon, StoreDot, inputClass, primaryButton } from './ui'
+import { ChevronIcon, HouseIcon, PlusIcon, StoreDot } from './ui'
 
 const MAX_MATCHES = 6
+const MAX_CHIPS = 12
+
+/** Field look for this bar's inputs. Its own padding/height, so nothing fights inputClass's.
+ *  16px text keeps iOS from zooming in on focus. */
+const field =
+  'rounded-lg border border-line-strong bg-surface text-base outline-none focus:border-accent focus:ring-2 focus:ring-accent/20'
 
 /**
  * The store a new item goes to. Viewing one store's list: that store. Viewing
@@ -28,11 +36,11 @@ export function AddBar({ s, store }: { s: Snapshot; store: Store | null }) {
   const prefs = usePrefs()
   const [draft, setDraft] = useState('')
   const [qty, setQty] = useState('') // optional; becomes the item's note
+  const [soft, setSoft] = useState(false) // "Check at home": adds go to that section instead
   const addStore = addStoreFor(s, store, prefs.addStoreId)
   const [focused, setFocused] = useState(false)
   const [dismissed, setDismissed] = useState(false) // Escape hides matches until you type again
   const [picked, setPicked] = useState<number | null>(null) // null: automatic highlight
-  const [menuOpen, setMenuOpen] = useState(false)
   const [inside, setInside] = useState(false) // focus is somewhere in the add bar
   const wrapper = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
@@ -44,6 +52,11 @@ export function AddBar({ s, store }: { s: Snapshot; store: Store | null }) {
   // Matches open upward from the bottom bar, but downward from the top bar on wide screens.
   const upward = !useMedia('(min-width: 64rem)')
 
+  // "Check at home" lasts while you're adding, so several maybes can go in a row.
+  useEffect(() => {
+    if (!composing && !draft) setSoft(false)
+  }, [composing, draft])
+
   const onList = new Set(s.items.filter((i) => !i.checked).map((i) => normalize(i.name)))
   const query = normalize(draft)
   const matches = query ? suggest(s.products, draft, onList, MAX_MATCHES) : []
@@ -53,7 +66,7 @@ export function AddBar({ s, store }: { s: Snapshot; store: Store | null }) {
   const auto = matches[0]?.id.startsWith(query) ? 0 : -1
   const highlighted = showMatches ? (picked ?? auto) : -1
 
-  function add(name: string, soft = false) {
+  function add(name: string) {
     if (!name.trim()) return
     if (!addItem(name, { storeIds: addStore ? [addStore] : [], soft, note: qty }))
       showToast(`${name.trim()} is already on the list`)
@@ -62,12 +75,9 @@ export function AddBar({ s, store }: { s: Snapshot; store: Store | null }) {
     setPicked(null)
   }
 
-  /** What Add / Maybe / Enter would add right now. */
-  const chosen = () => (highlighted >= 0 ? matches[highlighted].name : draft)
-
   function submit(ev: FormEvent) {
     ev.preventDefault()
-    add(chosen())
+    add(highlighted >= 0 ? matches[highlighted].name : draft)
     input.current?.focus() // stay in the box for rapid entry
   }
 
@@ -87,12 +97,16 @@ export function AddBar({ s, store }: { s: Snapshot; store: Store | null }) {
     }
   }
 
+  // Phones show the extras only while adding, to keep the bar to one line. Wide
+  // screens always show them: there's room, and the list doesn't jump on focus.
+  const adding = composing || !!draft || !!qty || !upward
+
   return (
     <div
       ref={wrapper}
       data-addbar
       // Above the tab bar; while typing on a phone, right on top of the keyboard instead.
-      // Wide screens: sticky across the top of the list instead (first in the column via order).
+      // Wide screens: sticky across the top of the list (first in the column via order).
       className={`fixed inset-x-0 z-20 border-t border-line bg-paper/95 px-3 pt-2 backdrop-blur lg:sticky lg:top-0 lg:bottom-auto lg:order-first lg:border-t-0 lg:border-b lg:px-7 lg:pt-5 lg:pb-3 ${
         keyboard.active ? '' : 'bottom-[var(--tabbar)] pb-2'
       }`}
@@ -105,141 +119,176 @@ export function AddBar({ s, store }: { s: Snapshot; store: Store | null }) {
           : undefined
       }
       onFocus={() => setInside(true)}
-      // Delayed like the input's own blur, so a tap on the store picker lands before the row hides.
+      // Delayed like the input's own blur, so a tap on a chip or the store picker lands first.
       onBlur={() => window.setTimeout(() => setInside(!!wrapper.current?.contains(document.activeElement)), 150)}
     >
-      <div className="relative mx-auto flex max-w-xl flex-col lg:mx-0 lg:max-w-3xl">
-        <ul
-          id={listId}
-          role="listbox"
-          aria-label="Past items"
-          hidden={!showMatches}
-          className="absolute inset-x-0 bottom-full z-30 mb-2 flex flex-col-reverse overflow-hidden rounded-xl border border-line bg-surface shadow-lg lg:top-full lg:bottom-auto lg:mt-2 lg:mb-0 lg:flex-col"
-        >
-          {showMatches &&
-            matches.map((p, i) => (
-              <li
-                key={p.id}
-                id={`${listId}-${i}`}
-                role="option"
-                aria-selected={i === highlighted}
-                // mousedown, not click: keep focus in the input so the keyboard stays up.
-                onMouseDown={(e) => {
-                  e.preventDefault()
-                  add(p.name)
-                }}
-                onMouseEnter={() => setPicked(i)}
-                className={`flex cursor-pointer items-baseline gap-2 px-3 py-2.5 ${
-                  i === highlighted ? 'bg-accent/10' : ''
+      {/* Phones, top to bottom: quick-add chips, options, the field (nearest the thumb).
+          Wide screens: the field with its options beside it, then the chips. */}
+      <div className="mx-auto flex max-w-xl flex-col gap-2 lg:mx-0 lg:max-w-5xl">
+        {adding && (!query || !upward) && <QuickAdd s={s} store={store} onList={onList} onAdd={add} />}
+
+        {/* Matches open from this row: above it on phones, below the field on wide screens. */}
+        <div className="relative flex flex-col-reverse gap-2 lg:flex-row lg:items-center lg:gap-3">
+          <ul
+            id={listId}
+            role="listbox"
+            aria-label="Past items"
+            hidden={!showMatches}
+            className="absolute inset-x-0 bottom-full z-30 mb-2 flex flex-col-reverse overflow-hidden rounded-xl border border-line bg-surface shadow-lg lg:top-full lg:right-auto lg:bottom-auto lg:mt-2 lg:mb-0 lg:w-full lg:max-w-xl lg:flex-col"
+          >
+            {showMatches &&
+              matches.map((p, i) => (
+                <li
+                  key={p.id}
+                  id={`${listId}-${i}`}
+                  role="option"
+                  aria-selected={i === highlighted}
+                  // mousedown, not click: keep focus in the input so the keyboard stays up.
+                  onMouseDown={(e) => {
+                    e.preventDefault()
+                    add(p.name)
+                  }}
+                  onMouseEnter={() => setPicked(i)}
+                  className={`flex cursor-pointer items-baseline gap-2 px-3 py-2.5 ${
+                    i === highlighted ? 'bg-accent/10' : ''
+                  }`}
+                >
+                  <span className="min-w-0 flex-1 truncate">
+                    <Highlight text={p.name} query={query} />
+                  </span>
+                  {p.category_id && s.category.has(p.category_id) && (
+                    <span className="shrink-0 text-xs text-muted">{s.category.get(p.category_id)!.name}</span>
+                  )}
+                </li>
+              ))}
+          </ul>
+
+          <form id={formId} onSubmit={submit} className="relative lg:flex-1">
+            <PlusIcon className="pointer-events-none absolute top-1/2 left-3.5 h-5 w-5 -translate-y-1/2 text-muted" />
+            <input
+              ref={input}
+              value={draft}
+              onChange={(e) => {
+                setDraft(e.target.value)
+                setPicked(null)
+                setDismissed(false)
+              }}
+              onKeyDown={onKeyDown}
+              onFocus={() => setFocused(true)}
+              onBlur={() => window.setTimeout(() => setFocused(document.activeElement === input.current), 150)}
+              placeholder={soft ? 'Add something to check at home' : 'Add an item'}
+              enterKeyHint="done"
+              maxLength={200}
+              autoComplete="off"
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded={showMatches}
+              aria-controls={listId}
+              aria-activedescendant={highlighted >= 0 ? `${listId}-${highlighted}` : undefined}
+              className={`${field} h-12 w-full pl-11 ${draft.trim() ? 'pr-32' : 'pr-3'}`}
+            />
+            {draft.trim() && (
+              <button
+                type="submit"
+                className={`absolute top-1/2 right-1.5 h-9 -translate-y-1/2 rounded-lg px-3.5 text-sm font-semibold ${
+                  soft ? 'bg-tag text-on-tag hover:bg-tag/85' : 'bg-accent text-on-accent hover:bg-accent/90'
                 }`}
               >
-                <span className="min-w-0 flex-1 truncate">
-                  <Highlight text={p.name} query={query} />
-                </span>
-                {p.category_id && s.category.has(p.category_id) && (
-                  <span className="shrink-0 text-xs text-muted">{s.category.get(p.category_id)!.name}</span>
-                )}
-              </li>
-            ))}
-        </ul>
-
-        {menuOpen && (
-          <QuickAddMenu
-            s={s}
-            store={store}
-            onList={onList}
-            onAdd={add}
-            maxHeight={keyboard.room}
-            close={() => setMenuOpen(false)}
-          />
-        )}
-
-        {/* Only while adding, to keep the bar short. On one store's tab the store is implied. */}
-        {(composing || draft || qty || menuOpen) && (
-          <div className="mb-2 flex items-center gap-3 lg:order-last lg:mt-2 lg:mb-0">
-            <input
-              form={formId}
-              value={qty}
-              onChange={(e) => setQty(e.target.value)}
-              placeholder="Qty"
-              aria-label="Quantity (optional)"
-              title="Quantity (optional), e.g. 2 or 1 lb"
-              enterKeyHint="done"
-              maxLength={40}
-              autoComplete="off"
-              className={`${inputClass} w-24 shrink-0 py-1`}
-            />
-            {!store && addStore && (
-              <StorePicker
-                s={s}
-                value={addStore}
-                onChange={(id) => {
-                  setPref('addStoreId', id)
+                {soft ? 'Add to check' : 'Add'}
+              </button>
+            )}
+          </form>
+          {adding && (
+            <div className="flex items-center gap-2">
+              <input
+                form={formId}
+                value={qty}
+                onChange={(e) => setQty(e.target.value)}
+                placeholder="Qty"
+                aria-label="Quantity (optional)"
+                title="Quantity (optional), e.g. 2 or 1 lb"
+                enterKeyHint="done"
+                maxLength={40}
+                autoComplete="off"
+                className={`${field} h-8 w-20 shrink-0 px-2.5`}
+              />
+              <button
+                type="button"
+                aria-pressed={soft}
+                onClick={() => {
+                  setSoft((v) => !v)
                   input.current?.focus()
                 }}
-              />
-            )}
-          </div>
-        )}
+                title="Put what you add in “Check at home first”"
+                className={`flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm ${
+                  soft ? 'border-tag bg-tag text-on-tag' : 'border-line-strong text-muted hover:bg-hover'
+                }`}
+              >
+                <HouseIcon className="h-4 w-4" />
+                Check at home
+              </button>
+              {!store && addStore && (
+                <StorePicker
+                  s={s}
+                  value={addStore}
+                  onChange={(id) => {
+                    setPref('addStoreId', id)
+                    input.current?.focus()
+                  }}
+                />
+              )}
+            </div>
+          )}
 
-        <form id={formId} onSubmit={submit} className="flex gap-1.5">
-          <input
-            ref={input}
-            value={draft}
-            onChange={(e) => {
-              setDraft(e.target.value)
-              setPicked(null)
-              setDismissed(false)
-            }}
-            onKeyDown={onKeyDown}
-            onFocus={() => {
-              setFocused(true)
-              setMenuOpen(false)
-            }}
-            onBlur={() => window.setTimeout(() => setFocused(document.activeElement === input.current), 150)}
-            placeholder="Add an item"
-            enterKeyHint="done"
-            maxLength={200}
-            autoComplete="off"
-            role="combobox"
-            aria-autocomplete="list"
-            aria-expanded={showMatches}
-            aria-controls={listId}
-            aria-activedescendant={highlighted >= 0 ? `${listId}-${highlighted}` : undefined}
-            className={`${inputClass} flex-1`}
-          />
-          <button
-            type="button"
-            onClick={() => setMenuOpen((o) => !o)}
-            aria-label="Quick add"
-            aria-haspopup="true"
-            aria-expanded={menuOpen}
-            title="Quick add"
-            className={`grid w-11 shrink-0 place-items-center rounded-lg border ${
-              menuOpen ? 'border-accent bg-accent/10 text-accent' : 'border-line-strong text-muted hover:bg-hover'
-            }`}
-          >
-            <BoltIcon className="h-5 w-5" />
-          </button>
-          <button
-            type="button"
-            disabled={!draft.trim()}
-            onClick={() => {
-              add(chosen(), true)
-              input.current?.focus()
-            }}
-            title="Add it, but check at home first"
-            aria-label="Maybe: add it, but check at home first"
-            className="flex shrink-0 items-center gap-1 rounded-lg border border-tag-strong px-3 text-sm font-medium text-tag-ink hover:bg-tag-soft disabled:opacity-40"
-          >
-            <HouseIcon className="h-5 w-5" />
-            <span className="hidden min-[420px]:inline">Maybe</span>
-          </button>
-          <button type="submit" disabled={!draft.trim()} className={`${primaryButton} shrink-0 px-3.5`}>
-            Add
-          </button>
-        </form>
+        </div>
       </div>
+    </div>
+  )
+}
+
+/**
+ * Your quick-add items (starred in Settings) as one-tap chips, in aisle order,
+ * leaving out what's already on the list. Nothing starred yet: the most-added
+ * items. Chips keep focus in the field so the keyboard stays up between taps.
+ */
+function QuickAdd({
+  s,
+  store,
+  onList,
+  onAdd,
+}: {
+  s: Snapshot
+  store: Store | null
+  onList: Set<string>
+  onAdd: (name: string) => void
+}) {
+  const pinned = s.products.filter((p) => p.pinned)
+  const rows: Product[] = pinned.length
+    ? groupByCategory(
+        pinned.filter((p) => !onList.has(p.id)),
+        orderedCategories(s.categories, store),
+      ).flatMap((g) => g.items)
+    : suggest(s.products, '', onList, MAX_CHIPS)
+
+  const chip = 'flex h-9 shrink-0 items-center gap-1 rounded-full border px-3 text-sm whitespace-nowrap'
+  return (
+    <div role="group" aria-label="Quick add" className="no-scrollbar -mx-3 flex gap-1.5 overflow-x-auto px-3 lg:order-last lg:mx-0 lg:flex-wrap lg:px-0">
+      {rows.slice(0, MAX_CHIPS).map((p) => (
+        <button
+          key={p.id}
+          type="button"
+          aria-label={`Add ${p.name}`}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => onAdd(p.name)}
+          className={`${chip} border-line-strong bg-surface hover:bg-hover`}
+        >
+          <PlusIcon className="h-3.5 w-3.5 text-muted" />
+          {p.name}
+        </button>
+      ))}
+      <a href="#settings" className={`${chip} border-transparent text-muted hover:text-ink`}>
+        {pinned.length ? 'Edit quick add' : 'Star items for quick add'}
+      </a>
     </div>
   )
 }
@@ -251,7 +300,7 @@ export function AddBar({ s, store }: { s: Snapshot; store: Store | null }) {
 function StorePicker({ s, value, onChange }: { s: Snapshot; value: string; onChange: (id: string) => void }) {
   return (
     <label className="flex min-w-0 items-center gap-2 text-sm text-muted">
-      <span className="shrink-0">Adding to</span>
+      <span className="sr-only lg:not-sr-only">Adding to</span>
       <span
         data-store-color={s.storeColor.get(value)}
         className="relative flex h-8 min-w-0 items-center gap-1.5 rounded-full border border-line-strong pr-7 pl-2.5 text-ink focus-within:ring-2 focus-within:ring-store/30"
@@ -281,23 +330,20 @@ function StorePicker({ s, value, onChange }: { s: Snapshot; value: string; onCha
  * overlays the keyboard on the page without resizing it, so `inset` is how far
  * up from the bottom of the layout it reaches (from the visual viewport); on
  * Android, with `interactive-widget=resizes-content`, the page shrinks instead
- * and `inset` stays 0. `room` is the visible height left for a menu above the bar.
+ * and `inset` stays 0.
  */
 function useOnScreenKeyboard(composing: boolean) {
   const coarse = useMedia('(pointer: coarse)')
   const active = composing && coarse
-  const [vv, setVv] = useState({ inset: 0, height: window.innerHeight })
+  const [inset, setInset] = useState(0)
 
   useEffect(() => {
     if (!active) return
     const root = document.documentElement
     root.dataset.composing = ''
     const view = window.visualViewport
-    const update = () => {
-      const height = view?.height ?? window.innerHeight
-      const inset = view ? Math.max(0, Math.round(window.innerHeight - view.height - view.offsetTop)) : 0
-      setVv({ inset, height })
-    }
+    const update = () =>
+      setInset(view ? Math.max(0, Math.round(window.innerHeight - view.height - view.offsetTop)) : 0)
     update()
     view?.addEventListener('resize', update)
     view?.addEventListener('scroll', update)
@@ -305,11 +351,11 @@ function useOnScreenKeyboard(composing: boolean) {
       delete root.dataset.composing
       view?.removeEventListener('resize', update)
       view?.removeEventListener('scroll', update)
-      setVv({ inset: 0, height: window.innerHeight })
+      setInset(0)
     }
   }, [active])
 
-  return { active, inset: vv.inset, room: Math.max(160, vv.height - 160) }
+  return { active, inset }
 }
 
 function useMedia(query: string): boolean {
@@ -333,114 +379,5 @@ function Highlight({ text, query }: { text: string; query: string }) {
       <strong className="font-semibold">{text.slice(at, at + query.length)}</strong>
       {text.slice(at + query.length)}
     </>
-  )
-}
-
-/**
- * Menu of the items pinned to quick-add (Settings → Items), grouped in aisle
- * order, opening upward from the add bar. Stays open so you can tap several;
- * items already on the list show a check. With nothing pinned yet it offers
- * the most-added items instead.
- */
-function QuickAddMenu({
-  s,
-  store,
-  onList,
-  onAdd,
-  maxHeight,
-  close,
-}: {
-  s: Snapshot
-  store: Store | null
-  onList: Set<string>
-  onAdd: (name: string) => void
-  maxHeight: number
-  close: () => void
-}) {
-  const ref = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    const onDown = (e: PointerEvent) => {
-      const target = e.target as Node
-      // The toggle button handles its own clicks.
-      if (ref.current?.contains(target) || (target as Element).closest?.('[aria-label="Quick add"]')) return
-      close()
-      // A tap that closes the menu shouldn't also land on what's under it (e.g. check off an item).
-      const swallow = (ev: MouseEvent) => {
-        ev.preventDefault()
-        ev.stopPropagation()
-      }
-      document.addEventListener('click', swallow, { capture: true, once: true })
-      window.setTimeout(() => document.removeEventListener('click', swallow, { capture: true }), 600)
-    }
-    const onKey = (e: globalThis.KeyboardEvent) => e.key === 'Escape' && close()
-    document.addEventListener('pointerdown', onDown)
-    window.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('pointerdown', onDown)
-      window.removeEventListener('keydown', onKey)
-    }
-  }, [close])
-
-  const pinned = s.products.filter((p) => p.pinned)
-  const fallback = pinned.length === 0
-  const rows: Product[] = fallback ? suggest(s.products, '', new Set(), 10) : pinned
-  const groups = fallback
-    ? [{ category: null, items: rows }]
-    : groupByCategory(rows, orderedCategories(s.categories, store))
-
-  return (
-    <div
-      ref={ref}
-      role="menu"
-      aria-label="Quick add"
-      style={{ maxHeight: `min(60dvh, ${maxHeight}px)` }}
-      className="absolute inset-x-0 bottom-full z-30 mb-2 flex flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-lg lg:top-full lg:bottom-auto lg:mt-2 lg:mb-0"
-    >
-      <div className="overflow-y-auto py-1">
-        {rows.length === 0 ? (
-          <p className="px-3 py-4 text-sm text-muted">
-            Nothing here yet. Star items in Settings to put them in quick add.
-          </p>
-        ) : (
-          groups.map((g, gi) => (
-            <div key={g.category?.id ?? gi}>
-              <div className="px-3 pt-2 pb-1 text-sm font-semibold text-muted">
-                {fallback ? 'Most added' : (g.category?.name ?? 'Other')}
-              </div>
-              {g.items.map((p) => {
-                const there = onList.has(p.id)
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    role="menuitem"
-                    disabled={there}
-                    onClick={() => onAdd(p.name)}
-                    className="flex min-h-11 w-full items-center gap-2 px-3 text-left hover:bg-hover disabled:hover:bg-transparent"
-                  >
-                    <span className={`min-w-0 flex-1 truncate ${there ? 'text-faint' : ''}`}>{p.name}</span>
-                    {there ? (
-                      <span className="flex items-center gap-1 text-xs text-muted">
-                        <CheckIcon className="h-3.5 w-3.5" /> On the list
-                      </span>
-                    ) : (
-                      <span className="text-lg leading-none text-accent">+</span>
-                    )}
-                  </button>
-                )
-              })}
-            </div>
-          ))
-        )}
-      </div>
-      <a
-        href="#settings"
-        onClick={close}
-        className="border-t border-line px-3 py-2.5 text-center text-sm font-medium text-accent"
-      >
-        Edit quick-add items
-      </a>
-    </div>
   )
 }
