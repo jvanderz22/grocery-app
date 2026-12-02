@@ -1,8 +1,8 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { normalize, orderedCategories } from '../model'
-import { addNamed, remove, reorderCategories, save, setQuickAdd, useData, type Snapshot } from '../store'
+import { addNamed, remove, reorderCategories, save as saveRow, setQuickAdd, useData, type Snapshot } from '../store'
 import { STORE_COLORS, type StoreColor } from '../colors'
-import { CheckIcon, ChevronIcon, Chip, StarIcon, StoreDot, TopBar, XIcon, inputClass, primaryButton } from './ui'
+import { CheckIcon, PencilIcon, Segmented, StarIcon, StoreDot, TopBar, XIcon, inputClass, primaryButton } from './ui'
 
 export function SettingsView() {
   const s = useData()
@@ -53,34 +53,56 @@ function AddForm({ placeholder, onAdd }: { placeholder: string; onAdd: (name: st
   )
 }
 
-/** Name that saves when you leave the field. */
+/**
+ * A name you edit in place: reads as plain text, saves when you leave the field
+ * (Enter saves, Escape puts it back). The pencil next to it focuses it.
+ */
 function NameInput({ value, onSave, label }: { value: string; onSave: (v: string) => void; label: string }) {
   const [draft, setDraft] = useState(value)
   const [focused, setFocused] = useState(false)
+  const ref = useRef<HTMLInputElement>(null)
   const shown = focused ? draft : value
   return (
-    <input
-      aria-label={label}
-      value={shown}
-      maxLength={200}
-      onFocus={() => {
-        setDraft(value)
-        setFocused(true)
-      }}
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={() => {
-        setFocused(false)
-        if (draft.trim() && draft.trim() !== value) onSave(draft.trim())
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') e.currentTarget.blur()
-        if (e.key === 'Escape') {
+    <>
+      <input
+        ref={ref}
+        aria-label={label}
+        value={shown}
+        maxLength={200}
+        onFocus={() => {
           setDraft(value)
-          e.currentTarget.blur()
-        }
-      }}
-      className="min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-2 py-2 text-base underline decoration-line-strong decoration-dotted underline-offset-4 focus:border-accent focus:no-underline focus:outline-none"
-    />
+          setFocused(true)
+        }}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={() => {
+          setFocused(false)
+          if (draft.trim() && draft.trim() !== value) onSave(draft.trim())
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') e.currentTarget.blur()
+          if (e.key === 'Escape') {
+            setDraft(value)
+            e.currentTarget.blur()
+          }
+        }}
+        className="min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-2 py-2 text-base outline-none hover:bg-ink/5 focus:border-accent focus:bg-surface"
+      />
+      {!focused && (
+        <button
+          type="button"
+          aria-label={`Rename ${value}`}
+          // mousedown, not click: focus the field before this button takes focus itself.
+          onMouseDown={(e) => {
+            e.preventDefault()
+            ref.current?.select()
+          }}
+          onClick={() => ref.current?.select()}
+          className="grid h-10 w-9 shrink-0 place-items-center text-faint hover:text-ink"
+        >
+          <PencilIcon />
+        </button>
+      )}
+    </>
   )
 }
 
@@ -105,7 +127,7 @@ function Stores({ s }: { s: Snapshot }) {
   return (
     <Panel
       title="Stores"
-      hint="Each store has its own list and its own color. Switch between them with the tabs at the top of the list. Tap a name to rename it, or its dot to change its color."
+      hint="Each store has its own list and its own color. Tap a store's dot to change its color."
     >
       {s.stores.length > 0 && (
         <ul className={listClass}>
@@ -125,7 +147,7 @@ function Stores({ s }: { s: Snapshot }) {
                   >
                     <StoreDot className="h-5 w-5" />
                   </button>
-                  <NameInput label="Store name" value={st.name} onSave={(name) => save('store', st.id, { name })} />
+                  <NameInput label="Store name" value={st.name} onSave={(name) => saveRow('store', st.id, { name })} />
                   <DeleteButton
                     label={`Delete ${st.name}`}
                     onClick={() => window.confirm(`Delete ${st.name}?`) && remove('store', st.id)}
@@ -136,7 +158,7 @@ function Stores({ s }: { s: Snapshot }) {
                     label={`Color for ${st.name}`}
                     value={color}
                     onChange={(c) => {
-                      save('store', st.id, { color: c })
+                      saveRow('store', st.id, { color: c })
                       setPicking(null)
                     }}
                   />
@@ -185,19 +207,17 @@ function Categories({ s }: { s: Snapshot }) {
   const [storeId, setStoreId] = useState('')
   const store = storeId ? (s.store.get(storeId) ?? null) : null
   const ordered = orderedCategories(s.categories, store)
-
-  function move(i: number, delta: number) {
-    const ids = ordered.map((c) => c.id)
-    const j = i + delta
-    if (j < 0 || j >= ids.length) return
-    ;[ids[i], ids[j]] = [ids[j], ids[i]]
-    reorderCategories(store?.id ?? null, ids)
-  }
+  const save = (ids: string[]) => reorderCategories(store?.id ?? null, ids)
+  const drag = useDragReorder(
+    ordered.map((c) => c.id),
+    save,
+  )
+  const shown = drag.order.map((id) => s.category.get(id)!).filter(Boolean)
 
   return (
     <Panel
       title="Categories & aisle order"
-      hint="The list is grouped by category in this order. Give each store its own order to match how you walk it. Tap a name to rename it."
+      hint="The list is grouped by category in this order. Drag to match how you walk each store; give a store its own order with the menu below."
     >
       {s.stores.length > 0 && (
         <div className="mb-2 flex items-center gap-2 text-sm">
@@ -213,47 +233,139 @@ function Categories({ s }: { s: Snapshot }) {
           {store && store.category_order.length > 0 && (
             <button
               type="button"
-              onClick={() => save('store', store.id, { category_order: [] })}
-              className="text-xs text-muted underline"
+              onClick={() => saveRow('store', store.id, { category_order: [] })}
+              className="shrink-0 text-sm text-muted underline underline-offset-2 hover:text-ink"
             >
-              Reset to default
+              Reset
             </button>
           )}
         </div>
       )}
       <ul className={listClass}>
-        {ordered.map((c, i) => (
-          <li key={c.id} className={rowClass}>
-            <NameInput label="Category name" value={c.name} onSave={(name) => save('category', c.id, { name })} />
-            <button
-              type="button"
-              aria-label={`Move ${c.name} up`}
-              disabled={i === 0}
-              onClick={() => move(i, -1)}
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-muted hover:bg-hover disabled:opacity-20"
+        {shown.map((c, i) => {
+          const dragging = drag.dragging === c.id
+          return (
+            <li
+              key={c.id}
+              data-id={c.id}
+              style={dragging ? { transform: `translateY(${drag.offset}px)` } : undefined}
+              className={`${rowClass} ${dragging ? 'relative z-10 rounded-lg border-transparent bg-surface shadow-md' : ''}`}
             >
-              <ChevronIcon dir="up" className="h-5 w-5" />
-            </button>
-            <button
-              type="button"
-              aria-label={`Move ${c.name} down`}
-              disabled={i === ordered.length - 1}
-              onClick={() => move(i, 1)}
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-muted hover:bg-hover disabled:opacity-20"
-            >
-              <ChevronIcon dir="down" className="h-5 w-5" />
-            </button>
-            <DeleteButton
-              label={`Delete ${c.name}`}
-              onClick={() =>
-                window.confirm(`Delete ${c.name}? Its items move to Other.`) && remove('category', c.id)
-              }
-            />
-          </li>
-        ))}
+              <button
+                type="button"
+                aria-label={`Move ${c.name}: drag, or use the arrow keys`}
+                ref={(el) => drag.handleRef(c.id, el)}
+                onPointerDown={(e) => drag.start(e, c.id)}
+                onKeyDown={(e) => {
+                  if (e.key === 'ArrowUp' && i > 0) {
+                    e.preventDefault()
+                    drag.move(c.id, -1)
+                  } else if (e.key === 'ArrowDown' && i < shown.length - 1) {
+                    e.preventDefault()
+                    drag.move(c.id, 1)
+                  }
+                }}
+                className="grid h-11 w-9 shrink-0 cursor-grab touch-none place-items-center rounded-md text-faint hover:text-ink active:cursor-grabbing"
+              >
+                <GripIcon />
+              </button>
+              <NameInput label="Category name" value={c.name} onSave={(name) => saveRow('category', c.id, { name })} />
+              <DeleteButton
+                label={`Delete ${c.name}`}
+                onClick={() =>
+                  window.confirm(`Delete ${c.name}? Its items move to Other.`) && remove('category', c.id)
+                }
+              />
+            </li>
+          )
+        })}
       </ul>
       <AddForm placeholder="Add a category" onAdd={(n) => addNamed('category', n)} />
     </Panel>
+  )
+}
+
+/**
+ * Drag-to-reorder for a list of rows with handles. While dragging, `order` is
+ * the order as it would land and `offset` keeps the dragged row under the
+ * pointer; letting go saves. Arrow keys on a handle move that row one step
+ * (and keep focus on it).
+ */
+function useDragReorder(ids: string[], onSave: (ids: string[]) => void) {
+  const [drag, setDrag] = useState<{ id: string; from: number; to: number; dy: number; rowH: number } | null>(null)
+  const handles = useRef(new Map<string, HTMLButtonElement>())
+  const refocus = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (!refocus.current) return
+    handles.current.get(refocus.current)?.focus()
+    refocus.current = null
+  })
+
+  let order = ids
+  if (drag) {
+    order = ids.filter((id) => id !== drag.id)
+    order.splice(drag.to, 0, drag.id)
+  }
+
+  function start(e: ReactPointerEvent, id: string) {
+    if (e.button !== 0) return
+    const row = (e.currentTarget as HTMLElement).closest('li')
+    if (!row) return
+    e.preventDefault()
+    const from = ids.indexOf(id)
+    const rowH = row.getBoundingClientRect().height
+    const y0 = e.clientY
+    setDrag({ id, from, to: from, dy: 0, rowH })
+    const onMove = (ev: PointerEvent) => {
+      const dy = ev.clientY - y0
+      const to = Math.max(0, Math.min(ids.length - 1, from + Math.round(dy / rowH)))
+      setDrag({ id, from, to, dy, rowH })
+    }
+    const onUp = (ev: PointerEvent) => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onUp)
+      const to = Math.max(0, Math.min(ids.length - 1, from + Math.round((ev.clientY - y0) / rowH)))
+      setDrag(null)
+      if (to !== from) {
+        const next = ids.filter((x) => x !== id)
+        next.splice(to, 0, id)
+        onSave(next)
+      }
+    }
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onUp)
+  }
+
+  function move(id: string, delta: number) {
+    const from = ids.indexOf(id)
+    const next = ids.filter((x) => x !== id)
+    next.splice(from + delta, 0, id)
+    refocus.current = id
+    onSave(next)
+  }
+
+  return {
+    order,
+    dragging: drag?.id ?? null,
+    // Where the dragged row sits relative to its slot in `order`, so it follows the pointer.
+    offset: drag ? drag.dy - (drag.to - drag.from) * drag.rowH : 0,
+    start,
+    move,
+    handleRef(id: string, el: HTMLButtonElement | null) {
+      if (el) handles.current.set(id, el)
+      else handles.current.delete(id)
+    },
+  }
+}
+
+function GripIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true">
+      {[7, 12, 17].flatMap((y) => [9, 15].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.5" />))}
+    </svg>
   )
 }
 
@@ -262,6 +374,11 @@ function Categories({ s }: { s: Snapshot }) {
  * category and whether it's in the quick-add menu. The search box doubles as
  * "add to quick add" for something that isn't remembered yet.
  */
+function timesAdded(n: number) {
+  if (!n) return 'Not bought yet'
+  return n === 1 ? 'Added once' : n === 2 ? 'Added twice' : `Added ${n} times`
+}
+
 function Items({ s }: { s: Snapshot }) {
   const pinnedCount = s.products.filter((p) => p.pinned).length
   const [query, setQuery] = useState('')
@@ -296,13 +413,16 @@ function Items({ s }: { s: Snapshot }) {
           {isNew ? 'Add' : 'Star'}
         </button>
       </form>
-      <div className="mt-2 mb-2 flex gap-1.5">
-        <Chip on={onlyQuick} onClick={() => setOnlyQuick(true)}>
-          Quick add ({pinnedCount})
-        </Chip>
-        <Chip on={!onlyQuick} onClick={() => setOnlyQuick(false)}>
-          All items ({s.products.length})
-        </Chip>
+      <div className="mt-2 mb-2">
+        <Segmented
+          label="Show"
+          options={[
+            { id: 'quick', label: `Quick add · ${pinnedCount}` },
+            { id: 'all', label: `All items · ${s.products.length}` },
+          ]}
+          value={onlyQuick ? 'quick' : 'all'}
+          onChange={(id) => setOnlyQuick(id === 'quick')}
+        />
       </div>
       {products.length === 0 ? (
         <p className="py-2 text-sm text-muted">
@@ -320,7 +440,7 @@ function Items({ s }: { s: Snapshot }) {
                 type="button"
                 aria-pressed={p.pinned}
                 aria-label={p.pinned ? `Remove ${p.name} from quick add` : `Add ${p.name} to quick add`}
-                onClick={() => save('product', p.id, { pinned: !p.pinned })}
+                onClick={() => saveRow('product', p.id, { pinned: !p.pinned })}
                 className={`grid h-9 w-9 shrink-0 place-items-center ${
                   p.pinned ? 'text-tag-strong' : 'text-line-strong hover:text-tag-strong'
                 }`}
@@ -329,15 +449,13 @@ function Items({ s }: { s: Snapshot }) {
               </button>
               <div className="min-w-0 flex-1">
                 <div className="truncate">{p.name}</div>
-                <div className="text-xs text-muted">
-                  {p.use_count ? `Added ${p.use_count} ${p.use_count === 1 ? 'time' : 'times'}` : 'Not bought yet'}
-                </div>
+                <div className="text-xs text-muted">{timesAdded(p.use_count)}</div>
               </div>
               <select
                 aria-label={`Category for ${p.name}`}
                 value={p.category_id && s.category.has(p.category_id) ? p.category_id : ''}
-                onChange={(e) => save('product', p.id, { category_id: e.target.value || null })}
-                className="max-w-[8.5rem] rounded-md border border-line-strong bg-transparent px-1.5 py-1.5 text-base"
+                onChange={(e) => saveRow('product', p.id, { category_id: e.target.value || null })}
+                className={`${inputClass} max-w-[9rem] py-1.5 pr-1 pl-2 text-sm`}
               >
                 <option value="">No category</option>
                 {s.categories.map((c) => (

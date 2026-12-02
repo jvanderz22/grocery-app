@@ -430,9 +430,12 @@ function ItemSheet({ item, s, onClose }: { item: Item; s: Snapshot; onClose: () 
     onClose()
   }
 
-  function newCategory() {
-    const id = addNamed('category', window.prompt('New category') ?? '')
+  // "New" turns the category row into a small inline form.
+  const [newCat, setNewCat] = useState<string | null>(null)
+  function addCategory() {
+    const id = addNamed('category', newCat ?? '')
     if (id) setCategoryId(id)
+    setNewCat(null)
   }
 
   return (
@@ -460,23 +463,53 @@ function ItemSheet({ item, s, onClose }: { item: Item; s: Snapshot; onClose: () 
         </div>
         <div>
           <Label>Category</Label>
-          <div className="flex gap-2">
-            <select
-              value={categoryId}
-              onChange={(e) => setCategoryId(e.target.value)}
-              className={`${inputClass} flex-1`}
-            >
-              <option value="">No category</option>
-              {s.categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-            <button type="button" onClick={newCategory} className={secondaryButton}>
-              New
-            </button>
-          </div>
+          {newCat === null ? (
+            <div className="flex gap-2">
+              <select
+                value={categoryId}
+                onChange={(e) => setCategoryId(e.target.value)}
+                className={`${inputClass} flex-1`}
+              >
+                <option value="">No category</option>
+                {s.categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+              <button type="button" onClick={() => setNewCat('')} className={secondaryButton}>
+                New
+              </button>
+            </div>
+          ) : (
+            <div className="flex gap-2">
+              <input
+                autoFocus
+                value={newCat}
+                onChange={(e) => setNewCat(e.target.value)}
+                onKeyDown={(e) => {
+                  // Enter adds the category rather than submitting the sheet.
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    addCategory()
+                  } else if (e.key === 'Escape') {
+                    e.stopPropagation()
+                    setNewCat(null)
+                  }
+                }}
+                maxLength={200}
+                placeholder="New category"
+                aria-label="New category name"
+                className={`${inputClass} flex-1`}
+              />
+              <button type="button" onClick={() => setNewCat(null)} className={secondaryButton}>
+                Cancel
+              </button>
+              <button type="button" disabled={!newCat.trim()} onClick={addCategory} className={primaryButton}>
+                Add
+              </button>
+            </div>
+          )}
           <p className="mt-1 text-xs text-muted">Remembered for next time you add {name.trim() || 'it'}.</p>
         </div>
         {s.stores.length > 0 && (

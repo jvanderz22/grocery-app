@@ -172,3 +172,28 @@ html[data-composing] [data-tabbar] {
     --addbar: 0px;
   }
 }
+
+/* Sheets: the backdrop fades in and the panel rises into place. */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sheet-in {
+  from {
+    transform: translateY(1.5rem);
+    opacity: 0;
+  }
+}
+.fade-in {
+  animation: fade-in 160ms ease-out;
+}
+.sheet-in {
+  animation: sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .fade-in,
+  .sheet-in {
+    animation: none;
+  }
+}

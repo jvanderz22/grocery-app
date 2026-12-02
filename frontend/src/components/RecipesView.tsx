@@ -4,6 +4,7 @@ import { usePrefs } from '../prefs'
 import { addIngredients, newId, remove, save, useData, type Snapshot } from '../store'
 import type { Ingredient, Recipe } from '../types'
 import {
+  CheckIcon,
   HouseIcon,
   Label,
   RadioChips,
@@ -32,31 +33,36 @@ export function RecipesView() {
           <button
             type="button"
             onClick={() => setOpen({ mode: 'edit', id: null })}
-            className="rounded-full bg-accent px-3 py-1 text-xs font-medium text-on-accent hover:bg-accent/90"
+            className={`${primaryButton} px-3 py-1.5 text-sm`}
           >
-            New
+            New recipe
           </button>
         }
       />
       <div className="flex-1 px-2 pt-2 pb-8 lg:max-w-3xl lg:px-5">
         {s.recipes.length === 0 ? (
-          <p className="px-2 py-12 text-center text-muted">
-            No recipes yet. Save one to add all its ingredients to the list in one go.
-          </p>
+          <div className="flex flex-col items-center gap-4 px-6 py-16 text-center">
+            <p className="max-w-xs text-muted">
+              Save a recipe to put its ingredients on the list in one go, skipping what you already have.
+            </p>
+            <button type="button" onClick={() => setOpen({ mode: 'edit', id: null })} className={secondaryButton}>
+              New recipe
+            </button>
+          </div>
         ) : (
           <ul>
             {s.recipes.map((r) => (
               <li
                 key={r.id}
-                className="flex items-center gap-2 rounded-lg hover:bg-hover"
+                className="flex items-center gap-2 rounded-lg hover:bg-ink/5"
               >
                 <button
                   type="button"
                   onClick={() => setOpen({ mode: 'edit', id: r.id })}
                   className="min-w-0 flex-1 px-2 py-2.5 text-left"
                 >
-                  <span className="block truncate">{r.name}</span>
-                  <span className="block truncate text-xs text-muted">
+                  <span className="block truncate font-medium">{r.name}</span>
+                  <span className="block truncate text-sm text-muted">
                     {r.ingredients.length
                       ? r.ingredients.map((i) => i.name).join(', ')
                       : 'No ingredients yet'}
@@ -66,7 +72,7 @@ export function RecipesView() {
                   type="button"
                   disabled={!r.ingredients.length}
                   onClick={() => setOpen({ mode: 'shop', id: r.id })}
-                  className="mr-1 shrink-0 rounded-lg border border-accent px-3 py-1.5 text-sm font-medium text-accent hover:bg-accent/10 disabled:opacity-40"
+                  className="mr-1 shrink-0 rounded-lg border border-line-strong px-3 py-1.5 text-sm font-medium hover:bg-hover disabled:opacity-40"
                 >
                   Add to list
                 </button>
@@ -171,7 +177,7 @@ function RecipeEditor({ recipe, s, onClose }: { recipe: Recipe | null; s: Snapsh
                   type="button"
                   aria-label="Remove ingredient"
                   onClick={() => setRows((cur) => cur.filter((_, j) => j !== i))}
-                  className="px-1 text-faint hover:text-danger"
+                  className="grid w-9 shrink-0 place-items-center text-faint hover:text-danger"
                 >
                   <XIcon />
                 </button>
@@ -248,28 +254,34 @@ function AddToList({ recipe, s, onClose }: { recipe: Recipe; s: Snapshot; onClos
       <ul className="-mx-2 mb-4">
         {recipe.ingredients.map((ing, i) => (
           <li key={i}>
-            <label className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-hover">
-              <input
-                type="checkbox"
-                checked={picked.has(i)}
-                onChange={(e) =>
-                  setPicked((cur) => {
-                    const next = new Set(cur)
-                    if (e.target.checked) next.add(i)
-                    else next.delete(i)
-                    return next
-                  })
-                }
-                className="h-5 w-5 accent-accent"
-              />
-              <span className="min-w-0 flex-1 truncate">
-                {ing.name}
-                {ing.amount && <span className="text-muted"> · {ing.amount}</span>}
+            <button
+              type="button"
+              role="checkbox"
+              aria-checked={picked.has(i)}
+              onClick={() =>
+                setPicked((cur) => {
+                  const next = new Set(cur)
+                  if (next.has(i)) next.delete(i)
+                  else next.add(i)
+                  return next
+                })
+              }
+              className="flex min-h-11 w-full items-center gap-3 rounded-lg px-2 text-left hover:bg-ink/5"
+            >
+              <span
+                className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 ${
+                  picked.has(i) ? 'border-accent bg-accent text-on-accent' : 'border-line-strong'
+                }`}
+              >
+                {picked.has(i) && <CheckIcon />}
               </span>
-              {onList.has(normalize(ing.name)) && (
-                <span className="shrink-0 text-xs text-muted">on the list</span>
+              <span className="min-w-0 flex-1 truncate">{ing.name}</span>
+              {onList.has(normalize(ing.name)) ? (
+                <span className="shrink-0 text-xs text-muted">On the list</span>
+              ) : (
+                ing.amount && <span className="shrink-0 text-sm text-muted">{ing.amount}</span>
               )}
-            </label>
+            </button>
           </li>
         ))}
       </ul>
@@ -278,7 +290,7 @@ function AddToList({ recipe, s, onClose }: { recipe: Recipe; s: Snapshot; onClos
           <Label>Add to</Label>
           <RadioChips
             label="Add to which store's list"
-            options={s.stores.map((st) => ({ id: st.id, label: st.name }))}
+            options={s.stores.map((st) => ({ id: st.id, label: st.name, color: s.storeColor.get(st.id) }))}
             value={storeId}
             onChange={setStoreId}
           />

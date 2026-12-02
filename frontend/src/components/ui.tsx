@@ -57,35 +57,6 @@ export function TopBar({
   )
 }
 
-/** Toggleable pill. */
-export function Chip({
-  on,
-  onClick,
-  children,
-  title,
-}: {
-  on?: boolean
-  onClick: () => void
-  children: ReactNode
-  title?: string
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      title={title}
-      aria-pressed={on}
-      className={`shrink-0 rounded-full border px-3 py-1 text-sm whitespace-nowrap ${
-        on
-          ? 'border-accent bg-accent text-on-accent'
-          : 'border-line-strong hover:bg-hover'
-      }`}
-    >
-      {children}
-    </button>
-  )
-}
-
 /** Single-choice pills: exactly one option is selected (none only until a value exists). */
 export function RadioChips({
   label,
@@ -232,7 +203,7 @@ export function Sheet({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 sm:items-center"
+      className="fade-in fixed inset-0 z-40 flex items-end justify-center bg-black/40 sm:items-center"
       onClick={onClose}
     >
       <div
@@ -240,8 +211,9 @@ export function Sheet({
         aria-modal="true"
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[90dvh] w-full max-w-xl flex-col rounded-t-2xl bg-surface pb-[env(safe-area-inset-bottom)] shadow-xl sm:rounded-2xl"
+        className="sheet-in flex max-h-[90dvh] w-full max-w-xl flex-col rounded-t-2xl bg-surface pb-[env(safe-area-inset-bottom)] shadow-xl sm:rounded-2xl"
       >
+        <div aria-hidden="true" className="mx-auto mt-2 h-1 w-10 rounded-full bg-line-strong sm:hidden" />
         <div className="flex items-center gap-2 border-b border-line px-4 py-3">
           <h2 className="flex-1 truncate font-semibold">{title}</h2>
           <button type="button" onClick={onClose} aria-label="Close" className="-mr-2 p-2 text-muted">
