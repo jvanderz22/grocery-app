@@ -1,0 +1,27 @@
+@import 'tailwindcss';
+
+:root {
+  color-scheme: light dark;
+}
+
+body {
+  margin: 0;
+  background: #fafafa;
+  color: #171717;
+  /* Sides only: the sticky header and fixed tab bar pad themselves for the
+     status bar and home indicator, so they stay clear of both while scrolling. */
+  padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
+}
+@media (prefers-color-scheme: dark) {
+  body {
+    background: #0a0a0a;
+    color: #fafafa;
+  }
+}
+
+/* Tab bar height plus the home indicator; the page leaves this much room at the bottom. */
+:root {
+  --tabbar: calc(3.5rem + env(safe-area-inset-bottom));
+}

@@ -1,0 +1,16 @@
+**/__pycache__
+**/*.pyc
+**/.venv
+**/.pytest_cache
+node_modules
+frontend/dist
+frontend/dev-dist
+backend/static
+backend/tests
+data
+*.db
+*.db-wal
+*.db-shm
+.git
+.env
+.DS_Store
